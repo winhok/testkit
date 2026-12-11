@@ -11,6 +11,9 @@
 </p>
 
 <p align="center">
+  <a href="https://github.com/winhok/testkit/actions/workflows/ci.yml">
+    <img src="https://github.com/winhok/testkit/actions/workflows/ci.yml/badge.svg" alt="CI">
+  </a>
   <a href="https://github.com/winhok/testkit/stargazers">
     <img src="https://img.shields.io/github/stars/winhok/testkit?style=flat-square&logo=github" alt="GitHub Stars">
   </a>

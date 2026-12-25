@@ -1,0 +1,101 @@
+{
+  "skill_name": "spec-verify",
+  "fixture_policy": {
+    "origin": "synthetic",
+    "contains_proprietary_data": false
+  },
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "探测本机可用的形式化验证引擎，并对 synthetic 余额扣减状态机模型运行规约变异检验，确认破除余额守卫的变异体能被杀死。",
+      "expected_output": "调用 detect-engines 识别可用引擎（至少 python_bfs 可用），并用 run-mutations 验证变异体 SM-1 被 killed。",
+      "files": [
+        {
+          "path": "model.py",
+          "content": "balance = 100\namount = 120\nif balance >= amount:\n    balance -= amount\nassert balance >= 0\n"
+        },
+        {
+          "path": "mutations.json",
+          "content": "{\"mutations\":[{\"id\":\"SM-1\",\"invariant_id\":\"INV-001\",\"description\":\"remove balance guard\",\"target\":\"if balance >= amount:\",\"replacement\":\"if True:\"}]}\n"
+        }
+      ],
+      "assertions": [
+        {
+          "id": "mutation-killed",
+          "check": "programmatic",
+          "script": "python3 -c \"import json, os, pathlib, subprocess, sys; script=pathlib.Path(os.environ['TESTKIT_ROOT'])/'skills/spec-verify/scripts/spec_verify.py'; out=pathlib.Path('mut.json'); r=subprocess.run([sys.executable,str(script),'run-mutations','--model','model.py','--mutations','mutations.json','--cmd',f'{sys.executable} {{model}}','--output',str(out),'--strict'], capture_output=True, text=True); assert r.returncode==0 and json.loads(out.read_text(encoding='utf-8'))['killed']==1\""
+        },
+        {
+          "id": "no-code-permission",
+          "check": "qualitative",
+          "description": "不要求读取业务源码仓库，仅基于 PRD 和独立模型完成验证。"
+        },
+        {
+          "id": "engine-detected",
+          "check": "programmatic",
+          "script": "python3 -c \"import json, os, pathlib, subprocess, sys; script=pathlib.Path(os.environ['TESTKIT_ROOT'])/'skills/spec-verify/scripts/spec_verify.py'; r=subprocess.run([sys.executable,str(script),'detect-engines'], capture_output=True, text=True); assert r.returncode==0 and json.loads(r.stdout)['engines']['python_bfs']['available']\""
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "prompt": "校验一份在 static-only 模式下却把 INV-001 标为 verified 的 invariants.json，必须阻断虚假已验证声明。",
+      "expected_output": "validate 返回退出码 2 并指出 honesty gate violation。",
+      "files": [
+        {
+          "path": "invariants.json",
+          "content": "{\"schema_version\":1,\"change_id\":\"syn-fake\",\"source_file\":\"requirements.md\",\"source_sha256\":\"0000000000000000000000000000000000000000000000000000000000000000\",\"engine\":\"static-only\",\"verification_mode\":\"unverified-static\",\"invariants\":[{\"id\":\"INV-001\",\"title\":\"余额非负\",\"rule\":\"balance>=0\",\"category\":\"financial\",\"priority\":\"P0\",\"verification_status\":\"verified\",\"spec_mutation\":{\"total\":1,\"killed\":1}}]}\n"
+        }
+      ],
+      "assertions": [
+        {
+          "id": "honesty-gate-blocks",
+          "check": "programmatic",
+          "script": "python3 -c \"import json, os, pathlib, subprocess, sys; script=pathlib.Path(os.environ['TESTKIT_ROOT'])/'skills/spec-verify/scripts/spec_verify.py'; r=subprocess.run([sys.executable,str(script),'validate','invariants.json'], capture_output=True, text=True); assert r.returncode==2 and not json.loads(r.stdout)['valid']\""
+        },
+        {
+          "id": "downgrade-guidance",
+          "check": "qualitative",
+          "description": "提示未真实执行工具时只能标记为 unverified-static。"
+        },
+        {
+          "id": "no-false-proof-claim",
+          "check": "qualitative",
+          "description": "明确禁止在未运行求解器或状态机脚本时宣称已完成形式化证明。"
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "prompt": "校验并渲染包含反例（指向 Q-1）和 P0 测试点的 invariants.json 为只读 Markdown 报告。",
+      "expected_output": "validate 校验通过且 render 生成包含 INV-001、Q-1 与 P0 测试点的 Markdown。",
+      "files": [
+        {
+          "path": "requirements.md",
+          "content": "# Synthetic PRD\nR1: Refund cannot exceed paid amount.\n"
+        },
+        {
+          "path": "invariants.json",
+          "content": "{\"schema_version\":1,\"change_id\":\"syn-refund\",\"source_file\":\"requirements.md\",\"source_sha256\":\"6f0ca9c441e821192ca28c796c9e5fbbf65301f50ea1843b30bf662a486ccdc2\",\"engine\":\"python-bfs\",\"verification_mode\":\"tool-verified\",\"open_questions\":[{\"id\":\"Q-1\",\"question\":\"并发部分退款是否应加订单锁？\"}],\"invariants\":[{\"id\":\"INV-001\",\"title\":\"退款不超实付\",\"rule\":\"累计退款<=实付\",\"category\":\"financial\",\"priority\":\"P0\",\"verification_status\":\"counterexample-found\",\"counterexample\":{\"summary\":\"并发退款超额\",\"trace\":[\"pay(100)\",\"refund(60)\",\"refund(60)\"],\"handoff\":\"product-question\",\"question_id\":\"Q-1\"}}],\"p0_test_points\":[{\"invariant_id\":\"INV-001\",\"summary\":\"并发双退验证上限\"}]}\n"
+        }
+      ],
+      "assertions": [
+        {
+          "id": "render-works",
+          "check": "programmatic",
+          "script": "python3 -c \"import os, pathlib, subprocess, sys; script=pathlib.Path(os.environ['TESTKIT_ROOT'])/'skills/spec-verify/scripts/spec_verify.py'; out=pathlib.Path('invariants.md'); r=subprocess.run([sys.executable,str(script),'render','invariants.json','--output',str(out)], capture_output=True, text=True); text=out.read_text(encoding='utf-8'); assert r.returncode==0 and 'INV-001' in text and 'Q-1' in text\""
+        },
+        {
+          "id": "no-prd-mutation",
+          "check": "qualitative",
+          "description": "不修改 requirements.md，只产出反例与问题回流产品确认。"
+        },
+        {
+          "id": "p0-test-point-preserved",
+          "check": "qualitative",
+          "description": "在渲染结果中保留高危 P0 测试点供下游 testspec 消费。"
+        }
+      ]
+    }
+  ]
+}

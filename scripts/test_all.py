@@ -63,6 +63,8 @@ CHECKS = {
         [sys.executable, "skills/testlib/tests/test_detect_conflicts.py"],
         [sys.executable, "skills/testlib/tests/test_import_legacy_cases.py"],
         [sys.executable, "skills/testlib/tests/test_audit_testlib.py"],
+        [sys.executable, "skills/spec-verify/tests/test_spec_verify.py"],
+        [sys.executable, "skills/whitebox-audit/tests/test_whitebox_audit.py"],
         [sys.executable, "skills/test-graduate/tests/test_graduate_audit.py"],
         [sys.executable, "skills/_testspec-shared/tests/test_validate_skill_contracts.py"],
         [sys.executable, "skills/_testspec-shared/tests/test_testlib_tools.py"],

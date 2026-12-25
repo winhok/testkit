@@ -23,6 +23,7 @@ PUBLIC_SKILLS: tuple[str, ...] = (
     "log-analysis",
     "perfspec-design",
     "perfspec-run",
+    "spec-verify",
     "sql-safety-review",
     "test-acceptance",
     "test-graduate",
@@ -31,16 +32,19 @@ PUBLIC_SKILLS: tuple[str, ...] = (
     "testspec-code-calibrate",
     "video-to-issue",
     "web-app-reverse",
+    "whitebox-audit",
 )
 
 CLAUDE_DESCRIPTION = (
-    "TestKit 测试工具集：TestSpec 单真源测试设计与 TestLib 知识库 + API 与三端运行测试 + "
+    "TestKit 测试工具集：TestSpec 单真源测试设计与 TestLib 知识库 + PRD 形式化与规约变异验证 + "
+    "语言无关白盒审查与覆盖/变异审计 + API 与三端运行测试 + "
     "无仓库 Web 应用逆向 + 录屏转缺陷单与日志诊断 + 缺陷复测 + 证据验收与迁移 + "
     "PerfSpec 多工具性能测试工作流（JMeter / Locust / k6）"
 )
 
 CODEX_DESCRIPTION = (
     "TestKit testing toolkit: slim single-source TestSpec design and TestLib management, "
+    "PRD formal verification with spec mutation, language-agnostic white-box and coverage/mutation audit, "
     "API and cross-platform app testing, repository-free Web app reverse analysis, "
     "video-to-issue reporting and log diagnosis, defect verification, evidence-backed acceptance, "
     "legacy result migration, and multi-tool PerfSpec performance workflows."
@@ -135,6 +139,22 @@ CAPABILITY_ROWS: tuple[dict[str, str], ...] = (
         "en_io": "Frozen scope, results, and evidence → coverage, evidence gaps, and current-build verdict",
         "zh_label": "测试验收",
         "zh_io": "事先确定的测试范围、结果与证据 → 覆盖检查、证据缺口和当前版本结论",
+    },
+    {
+        "guide": "docs/spec-verify.md",
+        "skill_cell": "`spec-verify`",
+        "en_label": "PRD formal verification",
+        "zh_label": "PRD 形式化验证",
+        "en_io": "High-risk PRD rules → TLA+/Alloy/Python models, spec mutation, counterexamples, and `invariants.json` (no source code required)",
+        "zh_io": "高危 PRD 规则 → TLA+/Alloy/Python 模型、规约变异检验、业务反例与 `invariants.json`（无需代码权限）",
+    },
+    {
+        "guide": "docs/whitebox-audit.md",
+        "skill_cell": "`whitebox-audit`",
+        "en_label": "White-box & mutation audit",
+        "zh_label": "白盒测试与变异审计",
+        "en_io": "Diff, LCOV/Cobertura/JaCoCo/Go coverage, Stryker/PITest/cargo-mutants/mutmut reports, optional tests → redacted evidence bundle, rework & targeted regression",
+        "zh_io": "Diff、多格式覆盖率与变异报告、可选单测 → 脱敏证据包（L1/L2 无源码权限或 L3 研发自查）、补单测与精准回归清单",
     },
     {
         "guide": "docs/test-graduate.md",

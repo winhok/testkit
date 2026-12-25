@@ -1,7 +1,7 @@
 {
   "name": "testkit",
   "version": "2.4.2",
-  "description": "TestKit 测试工具集：TestSpec 单真源测试设计与 TestLib 知识库 + API 与三端运行测试 + 无仓库 Web 应用逆向 + 录屏转缺陷单与日志诊断 + 缺陷复测 + 证据验收与迁移 + PerfSpec 多工具性能测试工作流（JMeter / Locust / k6）",
+  "description": "TestKit 测试工具集：TestSpec 单真源测试设计与 TestLib 知识库 + PRD 形式化与规约变异验证 + 语言无关白盒审查与覆盖/变异审计 + API 与三端运行测试 + 无仓库 Web 应用逆向 + 录屏转缺陷单与日志诊断 + 缺陷复测 + 证据验收与迁移 + PerfSpec 多工具性能测试工作流（JMeter / Locust / k6）",
   "author": {
     "name": "winhok"
   },

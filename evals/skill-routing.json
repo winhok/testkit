@@ -384,6 +384,60 @@
         "test-graduate"
       ],
       "contrast_with": "test-graduate:trigger:ui-and-api"
+    },
+    {
+      "id": "spec-verify:trigger:formal-and-mutation",
+      "kind": "should-trigger",
+      "prompt": "对 synthetic-wallet 的高危并发扣减与退款状态机 PRD 做形式化验证和规约变异，产出 business counterexamples 与 invariants.json，不看业务代码。",
+      "expected_skill": "spec-verify",
+      "forbidden_skills": []
+    },
+    {
+      "id": "spec-verify:near-miss:plain-testspec",
+      "kind": "near-miss",
+      "prompt": "为 synthetic-profile 普通资料修改表单分析需求、列测试点并生成测试用例 JSON。",
+      "expected_skill": "testspec",
+      "forbidden_skills": [
+        "spec-verify"
+      ],
+      "contrast_with": "spec-verify:trigger:formal-and-mutation"
+    },
+    {
+      "id": "spec-verify:near-miss:code-calibrate",
+      "kind": "near-miss",
+      "prompt": "对照已授权的 synthetic-wallet 后端仓库实现和 requirements.md，检查代码行为与 PRD 是否冲突。",
+      "expected_skill": "testspec-code-calibrate",
+      "forbidden_skills": [
+        "spec-verify"
+      ],
+      "contrast_with": "spec-verify:trigger:formal-and-mutation"
+    },
+    {
+      "id": "whitebox-audit:trigger:coverage-mutation-bundle",
+      "kind": "should-trigger",
+      "prompt": "解析提测的 git diff、LCOV 覆盖率报告和 Stryker 变异报告，对照 invariants.json 把存活变异体分级为补单测清单和 QA 黑盒精准回归清单。",
+      "expected_skill": "whitebox-audit",
+      "forbidden_skills": []
+    },
+    {
+      "id": "whitebox-audit:near-miss:code-calibrate",
+      "kind": "near-miss",
+      "prompt": "对比 synthetic-order 的生产分支与需求分支 Git Diff，检查需求和代码实现是否发生漂移，不分析覆盖率或单测报告。",
+      "expected_skill": "testspec-code-calibrate",
+      "forbidden_skills": [
+        "whitebox-audit"
+      ],
+      "contrast_with": "whitebox-audit:trigger:coverage-mutation-bundle"
+    },
+    {
+      "id": "whitebox-audit:near-miss:test-acceptance",
+      "kind": "near-miss",
+      "prompt": "核验 synthetic-release 的冻结范围和已完成黑盒执行证据，判断是否满足发布验收标准。",
+      "expected_skill": "test-acceptance",
+      "forbidden_skills": [
+        "whitebox-audit"
+      ],
+      "contrast_with": "whitebox-audit:trigger:coverage-mutation-bundle"
     }
   ]
 }

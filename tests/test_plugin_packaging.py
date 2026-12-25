@@ -86,6 +86,8 @@ class TestPluginPackaging(unittest.TestCase):
             "缺陷复测": "defect-verification",
             "录屏转问题单": "video-to-issue",
             "测试验收": "test-acceptance",
+            "PRD 形式化验证": "spec-verify",
+            "白盒测试与变异审计": "whitebox-audit",
             "测试资产沉淀": "test-graduate",
         }
 

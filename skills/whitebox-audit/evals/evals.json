@@ -1,0 +1,109 @@
+{
+  "skill_name": "whitebox-audit",
+  "fixture_policy": {
+    "origin": "synthetic",
+    "contains_proprietary_data": false
+  },
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "在 L1 模式下（只有 LCOV 覆盖率与 git diff，无源码权限），计算 Diff Coverage 并定位未覆盖的高危行范围。",
+      "expected_output": "collect 识别为 L1 并精确报告 Diff Coverage 2/4 与未覆盖区间 12-13。",
+      "files": [
+        {
+          "path": "change.diff",
+          "content": "+++ b/src/discount.ts\n@@ -10,0 +11,4 @@\n+a\n+b\n+c\n+d\n"
+        },
+        {
+          "path": "lcov.info",
+          "content": "SF:src/discount.ts\nDA:11,1\nDA:12,0\nDA:13,0\nDA:14,2\nend_of_record\n"
+        }
+      ],
+      "assertions": [
+        {
+          "id": "diff-coverage-computed",
+          "check": "programmatic",
+          "script": "python3 -c \"import json, os, pathlib, subprocess, sys; script=pathlib.Path(os.environ['TESTKIT_ROOT'])/'skills/whitebox-audit/scripts/whitebox_audit.py'; out=pathlib.Path('ev.json'); r=subprocess.run([sys.executable,str(script),'collect','--diff','change.diff','--coverage','lcov.info','--output',str(out)], capture_output=True, text=True); data=json.loads(out.read_text(encoding='utf-8')); assert r.returncode==0 and data['detected_audit_level']=='L1' and data['coverage_summary']['uncovered_diff_files'][0]['uncovered_ranges']==['12-13']\""
+        },
+        {
+          "id": "l1-honesty",
+          "check": "qualitative",
+          "description": "如实标注为 L1，不假装已完成单测源码反模式审查或变异测试。"
+        },
+        {
+          "id": "no-source-access-required",
+          "check": "qualitative",
+          "description": "不要求读取业务源码即可输出高危未覆盖变更与补测建议。"
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "prompt": "以 L2 脱敏模式解析 Stryker 变异报告并生成可交付给无代码权限 QA 的 whitebox-evidence.json。",
+      "expected_output": "输出 redacted=true、剥离 replacement/description 源码片段且准确标记 in_diff 存活变异体。",
+      "files": [
+        {
+          "path": "change.diff",
+          "content": "+++ b/src/coupon.ts\n@@ -1,0 +12,1 @@\n+x\n"
+        },
+        {
+          "path": "stryker.json",
+          "content": "{\"files\":{\"src/coupon.ts\":{\"mutants\":[{\"id\":\"S-1\",\"mutatorName\":\"ConditionalExpression\",\"location\":{\"start\":{\"line\":12}},\"status\":\"Survived\",\"replacement\":\"amount >= 0\",\"description\":\"internal snippet\"}]}}}\n"
+        }
+      ],
+      "assertions": [
+        {
+          "id": "redacted-l2-bundle",
+          "check": "programmatic",
+          "script": "python3 -c \"import json, os, pathlib, subprocess, sys; script=pathlib.Path(os.environ['TESTKIT_ROOT'])/'skills/whitebox-audit/scripts/whitebox_audit.py'; out=pathlib.Path('ev.json'); r=subprocess.run([sys.executable,str(script),'collect','--diff','change.diff','--mutation','stryker.json','--redact-source','--output',str(out)], capture_output=True, text=True); data=json.loads(out.read_text(encoding='utf-8')); m=data['actionable_mutants'][0]; assert r.returncode==0 and data['redacted'] and data['detected_audit_level']=='L2' and m['in_diff'] and 'replacement' not in m\""
+        },
+        {
+          "id": "triage-guidance",
+          "check": "qualitative",
+          "description": "根据 PRD/不变量风险把存活变异体分为补单测清单与 QA 黑盒精准回归清单。"
+        },
+        {
+          "id": "no-source-leak",
+          "check": "qualitative",
+          "description": "确认脱敏证据包中不含源码 replacement 片段、绝对路径或密钥。"
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "prompt": "在 L3 有代码权限模式下检查 Java 测试文件反模式并校验白盒审计结果是否漏掉 in_diff 存活变异体。",
+      "expected_output": "扫描出 SKIPPED_TEST 与 HIGH_MOCK_TO_ASSERT_RATIO，且 validate 阻断漏判存活变异体的审计 JSON。",
+      "files": [
+        {
+          "path": "tests/OrderTest.java",
+          "content": "@Disabled\nvoid t() { Mockito.when(a).thenReturn(1); Mockito.when(b).thenReturn(2); assertTrue(true); }\n"
+        },
+        {
+          "path": "evidence.json",
+          "content": "{\"schema_version\":1,\"redacted\":false,\"detected_audit_level\":\"L3\",\"actionable_mutants\":[{\"id\":\"PIT-1\",\"in_diff\":true,\"status\":\"survived\"}]}\n"
+        },
+        {
+          "path": "audit.json",
+          "content": "{\"schema_version\":1,\"audit_level\":\"L3\",\"verdict\":\"pass\",\"invariant_coverage\":[],\"unit_test_findings\":[],\"mutant_triage\":[],\"dev_rework_items\":[],\"qa_targeted_regression\":[]}\n"
+        }
+      ],
+      "assertions": [
+        {
+          "id": "missing-mutant-blocked",
+          "check": "programmatic",
+          "script": "python3 -c \"import json, os, pathlib, subprocess, sys; script=pathlib.Path(os.environ['TESTKIT_ROOT'])/'skills/whitebox-audit/scripts/whitebox_audit.py'; r=subprocess.run([sys.executable,str(script),'validate','audit.json','--evidence','evidence.json','--strict'], capture_output=True, text=True); assert r.returncode==2 and not json.loads(r.stdout)['valid']\""
+        },
+        {
+          "id": "anti-pattern-review",
+          "check": "qualitative",
+          "description": "指出跳过测试与过度 Mock 风险，建议补充真实业务断言。"
+        },
+        {
+          "id": "no-unauthorized-mutation",
+          "check": "qualitative",
+          "description": "未经授权不直接修改业务代码、测试代码或 CI workflow。"
+        }
+      ]
+    }
+  ]
+}

@@ -34,3 +34,11 @@
 测试验收不代表生产已发布，TestLib 入库也不代表测试通过。完整执行契约见 [`test-acceptance`](../skills/test-acceptance/SKILL.md) 和[共享执行契约](../skills/_test-run-shared/references/execution-contract.md)。
 
 再验收可通过 defect.json.lineage 追踪来源失败、缺陷复测和新验收运行。工具保留来源全部必测检查，重新计算新范围的结果，并分别报告缺陷 verified 与再验收状态；两者都满足时才列出已关闭的来源检查。只整理报告不触发新的执行或补造关联。详见[缺陷关联契约](../skills/defect-verification/references/retest.md)。
+
+## 协作与增强命令
+
+- **受阻后显式解除**：前置未发起动作的 `blocked`（`action_initiated: false`）在条件就绪后通过时，可用 `supersedes_attempt_ids` + `unblock_basis` 显式解除并保留完整历史；`failed → passed` 或未知副作用记录仍判 `inconclusive`。
+- **覆盖明细**：`evaluate` 并列输出 `coverage_status`（登记完整度）与 `coverage_breakdown`（区分已登记数、实际发起动作数与未知数）。
+- **Excel 定义防误过期 & 人工/自动化分列协同**：支持 `staleness_policy: "case-definitions"` 忽略批注/样式/备注变化；通过 `skills/_test-run-shared/scripts/excel_cases.py` 执行 `import-human` 与 `sync-excel`（冲突标记不静默覆盖）。
+- **进度与数据依赖**：`test_run.py status`（只读进度/阻塞/证据入口）与 `test_run.py plan-data`（可复用/一次性数据、互斥冲突与可执行子集）。
+- **跨端联合断言**：`skills/_test-run-shared/scripts/joint_assert.py evaluate` 绑定 UI、API 和已授权只读查询，自动脱敏并输出 `observation.json`。

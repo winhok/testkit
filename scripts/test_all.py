@@ -38,6 +38,7 @@ CHECKS = {
         [sys.executable, "skills/app-test/tests/test_mobile_execution.py"],
         [sys.executable, "tests/test_legacy_script_regressions.py"],
         [sys.executable, "skills/_test-run-shared/tests/test_test_run.py"],
+        [sys.executable, "skills/_test-run-shared/tests/test_execution_enhancements.py"],
         [sys.executable, "skills/_test-run-shared/tests/test_review_regressions.py"],
         [sys.executable, "skills/_test-run-shared/tests/test_defect_lineage.py"],
         [sys.executable, "skills/_testspec-shared/tests/test_review_repairs.py"],

@@ -18,6 +18,8 @@ build 必须是可核实的部署标识、构建号或包摘要，不要求源�
 python <skills>/_test-run-shared/scripts/test_run.py freeze --root <project> --run-dir <project>/test-runs/<run-id> --input <scope-draft.json>
 # 执行后登记，每次重试一个新 attempt ID
 python <skills>/_test-run-shared/scripts/test_run.py record --root <project> --run-dir <run-dir> --input <attempt-draft.json>
+python <skills>/_test-run-shared/scripts/test_run.py status --root <project> --run-dir <run-dir>
+python <skills>/_test-run-shared/scripts/test_run.py plan-data --root <project> --run-dir <run-dir>
 python <skills>/_test-run-shared/scripts/test_run.py evaluate --root <project> --run-dir <run-dir> --current-targets <targets.json> --output <new-report.json>
 ```
 
@@ -73,6 +75,14 @@ API 结果晋升为本次验收证据还需 runner 原生 `execution`：started_
 ## 判定
 
 验收从固定 required 检查集合计算，输出所有 checks 与 attempt IDs。漏测/blocked 阻塞；failed 失败；error、证据不足、跳过、混合重试或清理不明为 inconclusive；源内容或被测目标变化为 stale。记录合法、执行记录存在、覆盖完整、验收通过是不同字段。所有尝试和原始文件可复核；SHA-256 能发现变化但不是外部事实认证或防恶意重写的签名。
+
+## 增强协同能力
+
+- **前置受阻显式解除**：`test-attempt` 支持可选 `action_initiated: bool`、`supersedes_attempt_ids` 与 `unblock_basis`。仅当先前的记录全部满足 `status=blocked`、`action_initiated=false`、清理正常，且被后续 `passed` 显式声明解除并附理由时，才汇总为 `passed`（保留全部 `attempt_ids` 与 `resolved_blocked_attempt_ids`）。`failed → passed`、已发起动作或历史未标记 `action_initiated` 的记录继续保持 `inconclusive`。
+- **覆盖明细（`coverage_breakdown`）**：保留 `coverage_status`（登记完整度）兼容性，并列输出 `required_total`、`recorded_count`、`unrecorded_count`、`action_initiated_count`、`action_uninitiated_count`、`action_initiation_unknown_count` 及各状态计数。
+- **Excel 用例定义快照与协同回写（`excel_cases.py`）**：source 可设 `staleness_policy: "case-definitions"` 与 `excel_config`（`sheet`、`id_column`、`definition_fields`）。修改批注/样式/执行备注不使未变更用例定义过期（记录 `non_definition_modified_sources`）；修改/删除定义字段精确列出 `stale_details.<source>.affected_case_ids`；无法解析时保守退回整文件 `stale`。`excel_cases.py sync-excel` / `import-human` 支持人工与自动化分列协同并检测冲突，拒绝原地覆盖。
+- **只读进度与数据依赖**：`test_run.py status` 输出最近更新时间、阻塞原因、待完成检查与证据索引；`test_run.py plan-data` 基于 `check.data_requirements` 汇总可复用/一次性数据、互斥冲突与当前可执行子集。
+- **跨端联合断言（`joint_assert.py`）**：将 UI、API 与已授权只读查询绑定到同一业务关联 ID，校验异步等待窗口、字段差值与自动脱敏，输出可直接接入 `/assertion` 的 `observation.json`。
 
 ## 迁移
 

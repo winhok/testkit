@@ -513,6 +513,35 @@ class WhiteboxAuditTests(unittest.TestCase):
             self.assertNotIn("/Users/", rel_file)
             self.assertNotIn("/home/", rel_file)
 
+    def test_p0_uncovered_invariant_blocks_pass_under_strict(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            p0_payload = {
+                "schema_version": 1,
+                "audit_level": "L1",
+                "verdict": "pass",
+                "invariant_coverage": [
+                    {"invariant_id": "INV-001", "priority": "P0", "status": "uncovered", "evidence": "no test"}
+                ],
+                "unit_test_findings": [],
+                "mutant_triage": [],
+                "dev_rework_items": [],
+                "qa_targeted_regression": [],
+            }
+            p0_path = root / "p0-uncov.json"
+            p0_path.write_text(json.dumps(p0_payload), encoding="utf-8")
+            self.assertEqual(_run_cli("validate", str(p0_path), "--strict").returncode, 2)
+
+            p1_payload = {
+                **p0_payload,
+                "invariant_coverage": [
+                    {"invariant_id": "INV-002", "priority": "P1", "status": "uncovered", "evidence": "deferred"}
+                ],
+            }
+            p1_path = root / "p1-uncov.json"
+            p1_path.write_text(json.dumps(p1_payload), encoding="utf-8")
+            self.assertEqual(_run_cli("validate", str(p1_path), "--strict").returncode, 0)
+
 
 if __name__ == "__main__":
     unittest.main()

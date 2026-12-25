@@ -43,6 +43,21 @@ python scripts/test_all.py --only unit
 
 执行与验收定向检查：`python skills/_test-run-shared/tests/test_test_run.py`。覆盖冻结范围、漏测、过期、证据变更、权限、依赖、重试、清理、API 适配与旧报告迁移。新增行为 eval 定义不等于已运行模型评测；三端真实环境验收另行记录工具、目标及证据。
 
+核心门禁属性测试（Hypothesis）：`python tests/test_core_invariants_pbt.py`，已纳入 `unit` 组，验证 `test_run.py`、`whitebox_audit.py`、`joint_assert.py`、`graduate_audit.py`、`spec_verify.py` 的状态机、ID 唯一性、脱敏与反幻觉不变量；未安装 `hypothesis` 时自动跳过属性测试。
+
+发版前定点变异抽检（按需，不进入默认 CI）：
+
+```bash
+# 默认自动探测 mutmut，未安装时使用内置 stdlib AST 变异器（仅翻转比较/布尔门禁运算符）
+python scripts/run_mutation_spotcheck.py --target test_run --max-mutants 15 --output /tmp/spotcheck.json
+python scripts/test_all.py --only mutation-spotcheck
+
+# 可直接交给 whitebox-audit 消费
+python skills/whitebox-audit/scripts/whitebox_audit.py collect \
+  --mutation /tmp/spotcheck.json \
+  --output /tmp/spotcheck-evidence.json
+```
+
 旧脚本回归：`python tests/test_legacy_script_regressions.py`，已纳入 unit 组，使用合成数据和工具 mock，覆盖输入保护、公司导出格式、迁移、TestLib、网络与静态分析边界。
 
 ## 运行 API live eval

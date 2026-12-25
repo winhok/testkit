@@ -8,7 +8,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "defect-verification" / "scripts"))
-from test_run import ContractError, digest, evaluate, freeze, load, migrate, outcome, record, write_new
+from test_run import ContractError, digest, evaluate, freeze, load, migrate, outcome, provenance_issues, record, write_new
 from verify_defect import verify
 
 
@@ -222,6 +222,70 @@ class RunTests(unittest.TestCase):
         raw = {"schema_version": 1, "runner": "pytest", "status": "passed", "exit_code": 0, "selected_nodeids": ["test_a.py::test_a"], "summary": {"total": 1, "skipped": 1}}
         with self.assertRaises(ContractError):
             outcome(raw, {"runner": "pytest", "selector": "suite", "nodeids": raw["selected_nodeids"]})
+
+    def test_pytest_exact_nodeids_passes_and_mismatch_rejected(self):
+        nodeids = ["test_a.py::test_a"]
+        raw = {
+            "schema_version": 1,
+            "runner": "pytest",
+            "status": "passed",
+            "exit_code": 0,
+            "selected_nodeids": nodeids,
+            "summary": {"total": 1, "passed": 1, "failed": 0, "errors": 0, "skipped": 0},
+        }
+        binding = {"runner": "pytest", "selector": "suite", "nodeids": nodeids}
+        self.assertEqual(outcome(raw, binding), "passed")
+        with self.assertRaises(ContractError):
+            outcome(raw, {"runner": "pytest", "selector": "suite", "nodeids": ["test_a.py::test_other"]})
+
+    def test_provenance_accepts_exact_input_hash_set_equality(self):
+        write_new(self.root / "workflow.yaml", {"arazzo": "1.1.0"})
+        scope = copy.deepcopy(self.scope)
+        scope["targets"][0]["url"] = "https://api.example.invalid"
+        scope["sources"].append({"id": "wf", "kind": "runner-definition", "path": "workflow.yaml"})
+        scope["checks"][0]["binding"] = {
+            "runner": "testkit-arazzo",
+            "selector": "wf-1",
+            "definition_source_id": "wf",
+        }
+        directory = self.frozen("prov-exact", scope)
+        frozen_scope = load(directory / "scope.json")
+        sources = {s["id"]: s for s in frozen_scope["sources"]}
+        def_sha = sources["wf"]["sha256"]
+        ds_sha = sources["conditions"]["sha256"]
+        start = now()
+        end = now()
+        raw_path = self.root / "arazzo-raw.json"
+        write_new(
+            raw_path,
+            {
+                "schema_version": 1,
+                "runner": "testkit-arazzo",
+                "status": "passed",
+                "execution": {
+                    "started_at": start,
+                    "finished_at": end,
+                    "definition_sha256": def_sha,
+                    "input_sha256": [def_sha, ds_sha],
+                    "inputs_unchanged": True,
+                    "target_url": "https://api.example.invalid",
+                },
+            },
+        )
+        attempt = {
+            "id": "att-exact",
+            "check_id": "check",
+            "started_at": start,
+            "finished_at": end,
+            "evidence": [{"path": "arazzo-raw.json", "sha256": digest(raw_path), "collected_at": end, "collector": "runner"}],
+        }
+        self.assertEqual(provenance_issues(attempt, frozen_scope["checks"][0], frozen_scope, self.root), [])
+
+        # Extra hash outside known_hashes must be flagged
+        bad_raw = load(raw_path)
+        bad_raw["execution"]["input_sha256"].append("f" * 64)
+        raw_path.write_text(json.dumps(bad_raw), encoding="utf-8")
+        self.assertTrue(provenance_issues(attempt, frozen_scope["checks"][0], frozen_scope, self.root))
 
     def test_migration_keeps_original_and_cannot_be_repeated(self):
         source, output = self.root / "old.json", self.root / "new.json"

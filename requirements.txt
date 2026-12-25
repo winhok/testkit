@@ -13,3 +13,6 @@ schemathesis>=4,<5
 
 # api-test-automation: controlled compatibility for existing pytest assets
 pytest>=8,<10
+
+# property-based testing for core gates
+hypothesis>=6

@@ -69,6 +69,10 @@ CHECKS = {
         [sys.executable, "skills/test-graduate/tests/test_graduate_audit.py"],
         [sys.executable, "skills/_testspec-shared/tests/test_validate_skill_contracts.py"],
         [sys.executable, "skills/_testspec-shared/tests/test_testlib_tools.py"],
+        [sys.executable, "tests/test_core_invariants_pbt.py"],
+    ],
+    "mutation-spotcheck": [
+        [sys.executable, "scripts/run_mutation_spotcheck.py", "--target", "spec_verify", "--max-mutants", "15"],
     ],
     "live-api-test-automation": [
         [sys.executable, "skills/api-test-automation/evals/run_live_eval.py"],

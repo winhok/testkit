@@ -87,6 +87,7 @@ class TestGraduateAudit(unittest.TestCase):
                         {"id": "CASE-P1-1", "priority": "P1", "status": "active"},
                         {"id": "CASE-P1-2", "priority": "P1", "status": "active"},
                         {"id": "CASE-P1-MISS", "priority": "P1", "status": "active"},
+                        {"id": "CASE-DEPRECATED-1", "priority": "P0", "status": "deprecated"},
                     ]
                 }),
                 encoding="utf-8",

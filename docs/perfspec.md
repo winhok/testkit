@@ -1,20 +1,17 @@
 # PerfSpec 性能测试工作流
 
-PerfSpec 将业务性能目标连接到原生压测资产、真实执行和 TestKit 证据验收。五个入口可独立使用，已有脚本或结果无需重走全部阶段。
+PerfSpec 将业务性能目标连接到原生压测资产、真实执行和 TestKit 证据验收。v2.0 按副作用边界收敛为 2 个入口，已有脚本或结果无需重走全部阶段。
 
 | 阶段 | Skill | 主要产物 |
 |---|---|---|
-| 需求分析 | [perfspec-analysis](../skills/perfspec-analysis/SKILL.md) | analysis.md、requirements.json |
-| 测试计划 | [perfspec-plan](../skills/perfspec-plan/SKILL.md) | plan.json、plan.md |
-| 测试资产 | [perfspec-generate](../skills/perfspec-generate/SKILL.md) | 原生脚本、数据/清理资产、asset-manifest.json |
-| 测试执行 | [perfspec-run](../skills/perfspec-run/SKILL.md) | execution.json、原始结果、资源与清理证据 |
-| 结果评估 | [perfspec-evaluate](../skills/perfspec-evaluate/SKILL.md) | performance-result.json、performance-report.md |
+| 设计与资产 | [perfspec-design](../skills/perfspec-design/SKILL.md) | analysis.md、requirements.json、plan.json、plan.md、原生脚本、asset-manifest.json |
+| 执行与评估 | [perfspec-run](../skills/perfspec-run/SKILL.md) | execution.json、原始结果、performance-result.json、performance-report.md |
 
 ```text
 TestSpec / 已确认业务性能需求 / 已复核 API 契约
-  → analysis → plan → generate → run → evaluate
-                                        ↓
-                                 test-acceptance
+  → perfspec-design（分析 → 计划 → 原生资产，纯本地）
+  → perfspec-run（已授权执行 / 只读评估已有证据）
+  → test-acceptance
 ```
 
 数据策略在 plan 中定义，造数资产在 generate 中制作，实际造数/清理在授权的 run 中完成；准备动作先独立冻结并登记本次实体，部分失败保留副作用，smoke 后校验最终数据再冻结正式 profile。监控日志诊断是 evaluate 的可选分支。

@@ -110,14 +110,13 @@ R3：运费和优惠叠加不在本次范围内。
 ## 能力概览
 
 <!-- BEGIN:TESTKIT_CAPABILITIES -->
-18 个 skills 覆盖以下工作流程。
+14 个 skills 覆盖以下工作流程。
 
 | 目标 | Skill | 输入与产出 |
 |---|---|---|
 | [需求与用例设计](docs/testspec.md) | `testspec` / `testlib` / `testspec-code-calibrate` | PRD、产品回答、历史用例 → 单真源 JSON 用例、只读视图、Excel/XMind 与受控 TestLib |
-| [API 自动化测试](docs/api-test-automation.md) | `api-test-automation` | OpenAPI、Swagger、YApi、Postman、pytest → 流程执行、生成式测试与统一格式的测试结果 |
-| [API 工具产物](docs/generate-api-artifacts.md) | `generate-api-artifacts` | 已复核 OpenAPI → Postman Collection、Apifox 与 JMeter JMX |
-| [性能测试](docs/perfspec.md) | `perfspec-*` | 性能需求 → 负载计划 → JMeter/Locust/k6 原生资产、执行证据与评估 |
+| [API 自动化测试与产物导出](docs/api-test-automation.md) | `api-test-automation` | OpenAPI、Swagger、YApi、Postman、pytest → 流程执行、生成式测试、统一结果，以及 Postman/Apifox/JMeter 导出 |
+| [性能测试](docs/perfspec.md) | `perfspec-design` / `perfspec-run` | 性能需求 → 负载计划与 JMeter/Locust/k6 原生资产 → 执行证据与只读评估 |
 | [跨端运行测试](docs/app-test.md) | `app-test` | Android、iOS、Web 目标 → 交互断言、证据与业务旅程结果 |
 | [无源码 Web 分析](docs/web-app-reverse.md) | `web-app-reverse` | 无源码网站 → 实现证据与 TestSpec 设计输入 |
 | [日志诊断](docs/log-analysis.md) | `log-analysis` | 日志与 trace ID → 请求链还原、字段溯源、失败或性能根因 |

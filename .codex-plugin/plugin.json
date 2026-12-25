@@ -39,7 +39,7 @@
   "interface": {
     "displayName": "TestKit",
     "shortDescription": "Testing design, cross-platform execution, diagnosis, and evidence-backed acceptance.",
-    "longDescription": "TestKit provides 18 testing skills: slim single-source TestSpec, governed TestLib, explicit code calibration, API automation, Android/iOS/Web app testing using available host tools, repository-free Web app reverse analysis, video-to-issue reporting and log diagnosis, defect verification, deterministic scope and evidence validation, acceptance, legacy report migration, API exports, SQL review, Android static analysis, and PerfSpec performance workflows for JMeter, Locust, and k6.",
+    "longDescription": "TestKit provides 14 testing skills: slim single-source TestSpec, governed TestLib, explicit code calibration, API automation, Android/iOS/Web app testing using available host tools, repository-free Web app reverse analysis, video-to-issue reporting and log diagnosis, defect verification, deterministic scope and evidence validation, acceptance, legacy report migration, API exports, SQL review, Android static analysis, and PerfSpec performance workflows for JMeter, Locust, and k6.",
     "developerName": "winhok",
     "category": "Developer Tools",
     "capabilities": [

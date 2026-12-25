@@ -1,6 +1,9 @@
 # 生成 API 工具产物
 
-`generate-api-artifacts` 将一份已复核的 OpenAPI 3.0/3.1 或 Swagger 2.0 定义转换为 Postman Collection、Apifox 可导入 OpenAPI 和 Apache JMeter JMX。源接口定义始终是事实来源，生成文件是可以重建的派生产物。
+> [!NOTE]
+> 自 TestKit v2.0 起，`generate-api-artifacts` 已并入 [`api-test-automation`](../skills/api-test-automation/SKILL.md)（详见 [API 自动化测试指南](api-test-automation.md)），脚本入口位于 `skills/api-test-automation/scripts/generate_artifacts.py`。
+
+`generate_artifacts.py` 将一份已复核的 OpenAPI 3.0/3.1 或 Swagger 2.0 定义转换为 Postman Collection、Apifox 可导入 OpenAPI 和 Apache JMeter JMX。源接口定义始终是事实来源，生成文件是可以重建的派生产物。
 
 ## 适合什么任务
 
@@ -18,13 +21,13 @@
 生成前可以先检查契约：
 
 ```bash
-python skills/generate-api-artifacts/scripts/generate_artifacts.py inspect openapi.yaml
+python skills/api-test-automation/scripts/generate_artifacts.py inspect openapi.yaml
 ```
 
 一次生成多个目标：
 
 ```bash
-python skills/generate-api-artifacts/scripts/generate_artifacts.py generate openapi.yaml \
+python skills/api-test-automation/scripts/generate_artifacts.py generate openapi.yaml \
   --target apifox \
   --target jmeter \
   --output-dir api-artifacts
@@ -33,7 +36,7 @@ python skills/generate-api-artifacts/scripts/generate_artifacts.py generate open
 Postman 转换需要本机已有 `openapi2postmanv2`，脚本不会隐式下载工具：
 
 ```bash
-python skills/generate-api-artifacts/scripts/generate_artifacts.py generate openapi.yaml \
+python skills/api-test-automation/scripts/generate_artifacts.py generate openapi.yaml \
   --target postman \
   --output-dir api-artifacts \
   --postman-converter openapi2postmanv2

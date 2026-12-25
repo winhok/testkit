@@ -115,14 +115,13 @@ For a live API example, see the opt-in [DummyJSON authentication demo](examples/
 ## Capabilities
 
 <!-- BEGIN:TESTKIT_CAPABILITIES -->
-18 skills cover the following workflows. Detailed capability guides are currently in Simplified Chinese.
+14 skills cover the following workflows. Detailed capability guides are currently in Simplified Chinese.
 
 | Goal | Skill | Input and output |
 |---|---|---|
 | [Requirements, test design & TestLib](docs/testspec.md) | `testspec` / `testlib` / `testspec-code-calibrate` | PRD, product answers, and historical cases → single-source JSON cases, read-only views, Excel/XMind, and governed TestLib |
-| [API automation](docs/api-test-automation.md) | `api-test-automation` | OpenAPI, Swagger, YApi, Postman, or pytest → workflow execution, generative tests, and normalized results |
-| [API artifacts](docs/generate-api-artifacts.md) | `generate-api-artifacts` | Reviewed OpenAPI → Postman Collection, Apifox, and JMeter JMX |
-| [Performance testing](docs/perfspec.md) | `perfspec-*` | Performance goals → load plan → native JMeter/Locust/k6 assets, execution evidence, and evaluation |
+| [API automation & artifacts](docs/api-test-automation.md) | `api-test-automation` | OpenAPI, Swagger, YApi, Postman, or pytest → workflow execution, generative tests, normalized results, and Postman/Apifox/JMeter exports |
+| [Performance testing](docs/perfspec.md) | `perfspec-design` / `perfspec-run` | Performance goals → load plan & native JMeter/Locust/k6 assets → execution evidence and evaluation |
 | [Cross-platform app testing](docs/app-test.md) | `app-test` | Android, iOS, or Web target → interaction assertions, evidence, and journey results |
 | [Repository-free Web analysis](docs/web-app-reverse.md) | `web-app-reverse` | Website without source access → implementation evidence and TestSpec design input |
 | [Log diagnosis](docs/log-analysis.md) | `log-analysis` | Logs and trace IDs → request reconstruction, field provenance, and failure or performance diagnosis |

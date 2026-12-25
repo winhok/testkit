@@ -9,7 +9,7 @@ from pathlib import Path
 
 SKILL_ROOT = Path(__file__).resolve().parents[1]
 SCRIPT = SKILL_ROOT / "scripts" / "generate_artifacts.py"
-FIXTURE = SKILL_ROOT / "tests" / "fixtures" / "mini-openapi.yaml"
+FIXTURE = SKILL_ROOT / "tests" / "fixtures" / "mini-openapi-artifacts.yaml"
 
 
 def run_cli(*args: str) -> subprocess.CompletedProcess[str]:

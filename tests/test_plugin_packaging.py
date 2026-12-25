@@ -78,7 +78,6 @@ class TestPluginPackaging(unittest.TestCase):
     def test_readme_links_every_public_capability_to_user_documentation(self):
         readme = (REPO_ROOT / "README.zh-CN.md").read_text(encoding="utf-8")
         capability_guides = {
-            "API 工具产物": "generate-api-artifacts",
             "跨端运行测试": "app-test",
             "无源码 Web 分析": "web-app-reverse",
             "日志诊断": "log-analysis",
@@ -118,8 +117,7 @@ class TestPluginPackaging(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
 
     def test_perfspec_full_plugin_dependencies_and_guides(self):
-        skill_names = [f"perfspec-{stage}" for stage in
-                       ("analysis", "plan", "generate", "run", "evaluate")]
+        skill_names = ["perfspec-design", "perfspec-run"]
         plugin_root = REPO_ROOT / "plugins" / "testkit"
         guide = (REPO_ROOT / "docs" / "perfspec.md").read_text(encoding="utf-8")
         for name in skill_names:

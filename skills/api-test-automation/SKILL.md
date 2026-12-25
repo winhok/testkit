@@ -1,7 +1,7 @@
 ---
 name: api-test-automation
 license: MIT
-description: 基于 HTTP API 定义生成并执行自动化测试，支持 Swagger/OpenAPI 2.0、OpenAPI 3.0/3.1/3.2、YApi、Postman Collection 2.1、受控运行已有 pytest 资产，以及用户明确要求的后端源码静态扫描。适用于「做接口自动化测试」「从 YApi 或 Swagger 生成并运行测试」「导入 Postman Collection」「运行已有 pytest 接口用例」「扫描后端接口」「跑 API smoke」「登录后提取 Token」「串联多接口并传递变量」「执行 setup/cleanup、数据驱动、业务断言、正负向、模糊或状态化测试」「检查接口实现与文档是否一致」以及从接口发现、导入、执行到结果归因的端到端任务。
+description: 基于 HTTP API 定义生成并执行自动化测试，或只读导出 API 工具产物；支持 Swagger/OpenAPI 2.0、OpenAPI 3.0/3.1/3.2、YApi、Postman Collection 2.1、受控运行已有 pytest 资产、用户明确要求的后端源码静态扫描，以及将已复核 OpenAPI/Swagger 导出为 Postman Collection v2.1、Apifox 可导入 OpenAPI 和 Apache JMeter JMX。适用于「做接口自动化测试」「从 YApi 或 Swagger 生成并运行测试」「导入 Postman Collection」「运行已有 pytest 接口用例」「扫描后端接口」「跑 API smoke」「登录后提取 Token」「串联多接口并传递变量」「OpenAPI 转 Postman」「生成 Apifox 导入文件」「把 Swagger 做成 JMeter/JMX」「检查接口实现与文档是否一致」。
 ---
 
 # API 自动化测试
@@ -173,7 +173,21 @@ python <skill-dir>/scripts/migrate_legacy_cases.py \
 
 迁移支持 YAML、JSON、CSV、XLSX，保留 flow、setup/steps/teardown、标签、环境/项目变量、默认 header、提取和 eq/ne/数值/contains/exists 断言。遇到无法无损表达的旧语义必须以 `conversion` 错误停止，不得写部分 workflow。
 
-面向用户的 CLI 只有 `import_api.py`、`run_api.py`、`run_workflows.py`、`run_automation.py`、`pytest_compat.py` 和 `migrate_legacy_cases.py`；其余 `scripts/` 文件是内部模块。`agents/`、`evals/` 和 `tests/` 只供维护、评测与回归验证，不作为用户工作流入口。
+## 导出 API 工具产物（只读转换，不发请求）
+
+当用户仅要求将已复核的 OpenAPI 3.0/3.1 或 Swagger 2.0 导出为 Postman Collection v2.1、Apifox 可导入 OpenAPI 或 Apache JMeter JMX 时，读取 [targets.md](references/targets.md)，先检查再写入（严禁嵌入 secret、严禁执行导出产物、严禁发送网络请求）：
+
+```bash
+python <skill-dir>/scripts/generate_artifacts.py inspect <openapi-or-swagger>
+python <skill-dir>/scripts/generate_artifacts.py generate <openapi-or-swagger> \
+  --target apifox \
+  --target jmeter \
+  --output-dir <project>/api-artifacts
+```
+
+生成 Postman 时传 `--target postman --postman-converter openapi2postmanv2`（不隐式下载工具）。JMeter 骨架不等于生产负载模型；完整性能计划、原生资产适配、执行与评估走 `perfspec-design` / `perfspec-run`。已有输出未经 `--force` 不覆盖，转换损失与人工复核项统一记录在 `artifact-manifest.json`。
+
+面向用户的 CLI 只有 `import_api.py`、`run_api.py`、`run_workflows.py`、`run_automation.py`、`pytest_compat.py`、`migrate_legacy_cases.py` 和 `generate_artifacts.py`；其余 `scripts/` 文件是内部模块。`agents/`、`evals/` 和 `tests/` 只供维护、评测与回归验证，不作为用户工作流入口。
 
 ## 项目与结果契约
 

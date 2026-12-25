@@ -14,7 +14,7 @@ import tempfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-NAMES = ("app-test", "web-app-reverse", "defect-verification", "video-to-issue", "test-acceptance", "perfspec-analysis", "perfspec-plan", "perfspec-generate", "perfspec-run", "perfspec-evaluate")
+NAMES = ("app-test", "web-app-reverse", "defect-verification", "video-to-issue", "test-acceptance", "perfspec-design", "perfspec-run")
 
 
 def materialize(directory, files):

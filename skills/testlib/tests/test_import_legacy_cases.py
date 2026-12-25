@@ -13,8 +13,8 @@ from openpyxl import Workbook
 
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
-SCRIPT = REPO_ROOT / "skills/testspec-import/scripts/import_legacy_cases.py"
-VALIDATOR = REPO_ROOT / "skills/testspec-import/scripts/validate_reconciliation.py"
+SCRIPT = REPO_ROOT / "skills/testlib/scripts/import_legacy_cases.py"
+VALIDATOR = REPO_ROOT / "skills/testlib/scripts/validate_reconciliation.py"
 
 
 class TestLegacyImport(unittest.TestCase):

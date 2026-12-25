@@ -2,35 +2,17 @@
 
 TestSpec 将需求材料转换为可审计的测试分析、测试点和测试用例。它以当前产品需求文档（PRD）为主基线，并通过显式分支处理需求更新、历史用例、代码证据和测试知识库（TestLib）维护。
 
-## 理解主流程
+## v2.0 精简架构（3 个核心 Skill）
 
-主流程按上游事实到下游测试资产的顺序执行：
+TestKit v2.0 将原有的 11 个碎片 `testspec-*` skills 收敛为 3 个职责清晰、代码锁死的 Skill：
 
-```text
-testspec-new
-→ testspec-update
-→ testspec-analysis
-→ testspec-plan（条件必需）
-→ testspec-points
-→ testspec-generate
-→ testspec-review
-→ testspec-publish
-```
+| Skill | 契约入口 | 职责 | 关键产物 |
+|---|---|---|---|
+| `testspec` | [SKILL.md](../skills/testspec/SKILL.md) | 需求整理、规则变更收敛、风险与边界推导、测试点/用例生成、复核与导出 | 单真源 `requirements.md` + `artifacts/testcases.json`、只读 `views/*.md`、Excel/XMind |
+| `testlib` | [SKILL.md](../skills/testlib/SKILL.md) | 受控入库发布、冲突检测、历史用例隔离导入与只读审计 | `testspec/testlib/` 模块用例、索引、`reconciliation.json`、审计报告 |
+| `testspec-code-calibrate` | [SKILL.md](../skills/testspec-code-calibrate/SKILL.md) | 显式授权下的代码与 PRD 对照校准（不默认扫描） | `code-calibration.json` |
 
-`testspec-update` 可以重复执行。需求发生变化后，它会更新 `requirements.md`，并标记需要重新生成的下游产物。
-
-多环境、多 runner、跨组件、非功能测试、真实执行、大型拆分或多证据面时，analysis 将 `strategy_requirement` 标为 required；简单单环境纯用例设计可以 skipped。
-
-| Skill | 主要职责 | 关键产物 |
-|---|---|---|
-| `testspec-new` | 创建测试变更并整理初始 PRD | `proposal.md`、`requirements.md` |
-| `testspec-update` | 收敛新增或变更的需求事实 | 更新后的 `requirements.md`、影响摘要 |
-| `testspec-analysis` | 分析风险、边界、状态和可测性 | `requirements-analysis.md` |
-| `testspec-plan` | 选择最少充分 seams、oracle、环境和证据策略 | `strategy.md` |
-| `testspec-points` | 提炼验证目标，不编写操作步骤 | `specs/testpoints.md` |
-| `testspec-generate` | 将测试点展开为完整用例 | JSON、Excel 或 XMind |
-| `testspec-review` | 执行规则检查和启发式评审 | `review-report.md` |
-| `testspec-publish` | 将评审通过的用例增量写入 TestLib | 模块用例、索引和 changelog |
+> 核心原则：**单真源（`artifacts/testcases.json`）+ 按需渲染（`render_views.py`）+ 代码锁死校验（`validate_testcases.py` / `sync_specs.py --check`）**。支持 `P0–P3` 风险驱动优先级，其中 `P0` 自动进入冒烟集合。
 
 ## 迁移旧 change
 

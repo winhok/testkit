@@ -89,7 +89,11 @@ def validate_eval_file(path: Path) -> list[str]:
         if not isinstance(assertions, list) or len(assertions) < 3:
             errors.append(f"{prefix}: requires at least three assertions")
             continue
-        if (skill_name.startswith("testspec-") or skill_name == "_testspec-shared") and not any(
+        if (
+            skill_name in {"testspec", "testlib"}
+            or skill_name.startswith("testspec-")
+            or skill_name == "_testspec-shared"
+        ) and not any(
             item.get("check") == "programmatic" for item in assertions
         ):
             errors.append(f"{prefix}: requires at least one programmatic assertion")

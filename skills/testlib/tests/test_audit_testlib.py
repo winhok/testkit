@@ -9,7 +9,7 @@ from pathlib import Path
 
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
-SCRIPT = REPO_ROOT / "skills/testspec-audit/scripts/audit_testlib.py"
+SCRIPT = REPO_ROOT / "skills/testlib/scripts/audit_testlib.py"
 REBUILD = REPO_ROOT / "skills/_testspec-shared/scripts/rebuild_testlib_index.py"
 
 

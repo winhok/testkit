@@ -27,15 +27,15 @@ def module(name, relative):
 api = module('oldcr_import_api', 'skills/api-test-automation/scripts/import_api.py')
 workflows = module('oldcr_workflows', 'skills/api-test-automation/scripts/run_workflows.py')
 sources = sys.modules['source_adapters']
-excel = module('oldcr_excel', 'skills/testspec-generate/scripts/generate_excel.py')
+excel = module('oldcr_excel', 'skills/testspec/scripts/generate_excel.py')
 context = module('oldcr_context', 'skills/_testspec-shared/scripts/migrate_change_context.py')
 testlib = module('oldcr_testlib', 'skills/_testspec-shared/scripts/validate_testlib.py')
 rebuild = sys.modules['rebuild_testlib_index']
-publish = module('oldcr_publish', 'skills/testspec-publish/scripts/detect_conflicts.py')
+publish = module('oldcr_publish', 'skills/testlib/scripts/detect_conflicts.py')
 android = module('oldcr_android', 'skills/android-static-app-reverse/scripts/reverse_android_apps.py')
 artifacts = module('oldcr_artifacts', 'skills/generate-api-artifacts/scripts/generate_artifacts.py')
 case_validator = module('oldcr_case_validator', 'skills/_testspec-shared/scripts/validate_testcases.py')
-reconciliation = module('oldcr_reconciliation', 'skills/testspec-import/scripts/validate_reconciliation.py')
+reconciliation = module('oldcr_reconciliation', 'skills/testlib/scripts/validate_reconciliation.py')
 questions = sys.modules['validate_question_graph']
 anchors = module('oldcr_anchors', 'skills/android-static-app-reverse/scripts/find_static_anchors.py')
 run_api = module('oldcr_run_api', 'skills/api-test-automation/scripts/run_api.py')
@@ -95,7 +95,7 @@ class LegacyScriptCR(unittest.TestCase):
     def test_legacy_case_import_cannot_overwrite_original(self):
         source = self.write('cases.json',[self.case()])
         before = source.read_bytes()
-        result = subprocess.run([sys.executable,str(ROOT/'skills/testspec-import/scripts/import_legacy_cases.py'), '--input',str(source),'--output',str(source),'--overwrite'],capture_output=True,timeout=15)
+        result = subprocess.run([sys.executable,str(ROOT/'skills/testlib/scripts/import_legacy_cases.py'), '--input',str(source),'--output',str(source),'--overwrite'],capture_output=True,timeout=15)
         self.assertNotEqual(result.returncode,0)
         self.assertEqual(source.read_bytes(), before)
 
@@ -105,7 +105,7 @@ class LegacyScriptCR(unittest.TestCase):
         alias = self.root/'reconciliation.json'
         alias.symlink_to(staging)
         before = staging.read_bytes()
-        result = subprocess.run([sys.executable,str(ROOT/'skills/testspec-import/scripts/import_legacy_cases.py'),'--input',str(source),'--output',str(staging),'--reconciliation-output',str(alias),'--overwrite'],capture_output=True,timeout=15)
+        result = subprocess.run([sys.executable,str(ROOT/'skills/testlib/scripts/import_legacy_cases.py'),'--input',str(source),'--output',str(staging),'--reconciliation-output',str(alias),'--overwrite'],capture_output=True,timeout=15)
         self.assertNotEqual(result.returncode,0)
         self.assertEqual(staging.read_bytes(),before)
 
@@ -146,7 +146,7 @@ class LegacyScriptCR(unittest.TestCase):
         source = self.write('cases.json',[self.case()])
         before = source.read_bytes()
         for name in ('generate_excel.py','generate_xmind.py'):
-            result = subprocess.run([sys.executable,str(ROOT/'skills/testspec-generate/scripts'/name),'--input',str(source),'--output',str(source)],capture_output=True,timeout=15)
+            result = subprocess.run([sys.executable,str(ROOT/'skills/testspec/scripts'/name),'--input',str(source),'--output',str(source)],capture_output=True,timeout=15)
             self.assertNotEqual(result.returncode,0)
             self.assertEqual(source.read_bytes(),before)
 
@@ -299,7 +299,7 @@ class LegacyScriptCR(unittest.TestCase):
         feature = self.write('modules/login/cred.json',self.feature([self.case()]))
         rebuild.rebuild(self.root,'2026-01-01')
         before = feature.read_bytes()
-        result = subprocess.run([sys.executable,str(ROOT/'skills/testspec-audit/scripts/audit_testlib.py'),'--testlib',str(self.root),'--output',str(feature),'--overwrite'],capture_output=True,timeout=15)
+        result = subprocess.run([sys.executable,str(ROOT/'skills/testlib/scripts/audit_testlib.py'),'--testlib',str(self.root),'--output',str(feature),'--overwrite'],capture_output=True,timeout=15)
         self.assertNotEqual(result.returncode,0)
         self.assertEqual(feature.read_bytes(),before)
 

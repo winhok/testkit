@@ -6,177 +6,69 @@
   },
   "cases": [
     {
-      "id": "testspec-new:trigger:new-work",
+      "id": "testspec:trigger:full-design",
       "kind": "should-trigger",
-      "prompt": "有一份新的会员等级 PRD，帮我建立测试工作并整理需求。",
-      "expected_skill": "testspec-new",
+      "prompt": "有一份新的会员等级 PRD，帮我整理需求、分析边界与状态迁移并生成测试用例导出 Excel。",
+      "expected_skill": "testspec",
       "forbidden_skills": []
     },
     {
-      "id": "testspec-new:near-miss:existing-change",
-      "kind": "near-miss",
-      "prompt": "现有 synthetic-membership 需求新增了等级过期规则，更新原来的 requirements。",
-      "expected_skill": "testspec-update",
-      "forbidden_skills": [
-        "testspec-new"
-      ],
-      "contrast_with": "testspec-new:trigger:new-work"
-    },
-    {
-      "id": "testspec-update:trigger:rebaseline",
+      "id": "testspec:trigger:update-rebaseline",
       "kind": "should-trigger",
-      "prompt": "产品修改了 synthetic-export 的权限口径，同步最新 PRD 并标记旧产物过期。",
-      "expected_skill": "testspec-update",
+      "prompt": "产品修改了 synthetic-export 的权限口径，同步最新规则并更新受影响用例。",
+      "expected_skill": "testspec",
       "forbidden_skills": []
     },
     {
-      "id": "testspec-update:near-miss:first-intake",
+      "id": "testspec:near-miss:testlib-publish",
       "kind": "near-miss",
-      "prompt": "第一次测试 synthetic-export，请根据这份 PRD 创建测试变更。",
-      "expected_skill": "testspec-new",
+      "prompt": "synthetic-search 用例已评审通过，把它发布入库到 TestLib 知识库。",
+      "expected_skill": "testlib",
       "forbidden_skills": [
-        "testspec-update"
+        "testspec"
       ],
-      "contrast_with": "testspec-update:trigger:rebaseline"
+      "contrast_with": "testspec:trigger:full-design"
     },
     {
-      "id": "testspec-analysis:trigger:deep-analysis",
+      "id": "testspec:near-miss:code-calibrate",
+      "kind": "near-miss",
+      "prompt": "显式运行 testspec-code-calibrate，对照授权的 src/profile 和当前 PRD。",
+      "expected_skill": "testspec-code-calibrate",
+      "forbidden_skills": [
+        "testspec"
+      ],
+      "contrast_with": "testspec:trigger:full-design"
+    },
+    {
+      "id": "testlib:trigger:publish-import-audit",
       "kind": "should-trigger",
-      "prompt": "深入分析 synthetic-refund 的状态迁移、边界值和测试范围。",
-      "expected_skill": "testspec-analysis",
+      "prompt": "把已评审通过的 synthetic-search 用例增量发布到 TestLib，先做冲突检测。",
+      "expected_skill": "testlib",
       "forbidden_skills": []
     },
     {
-      "id": "testspec-analysis:near-miss:short-points",
-      "kind": "near-miss",
-      "prompt": "synthetic-refund 要测哪些点？给我一份简短验证清单。",
-      "expected_skill": "testspec-points",
-      "forbidden_skills": [
-        "testspec-analysis"
-      ],
-      "contrast_with": "testspec-analysis:trigger:deep-analysis"
-    },
-    {
-      "id": "testspec-plan:trigger:proof-strategy",
+      "id": "testlib:trigger:legacy-import",
       "kind": "should-trigger",
-      "prompt": "为 synthetic-wallet 的跨 API、数据库和浏览器验证设计测试策略，明确 seams、oracle、环境和证据；暂不列测试点。",
-      "expected_skill": "testspec-plan",
+      "prompt": "把旧版 synthetic-notification.xlsx 隔离导入并按当前 PRD 核对，不要直接写入 TestLib。",
+      "expected_skill": "testlib",
       "forbidden_skills": []
     },
     {
-      "id": "testspec-plan:near-miss:analysis",
-      "kind": "near-miss",
-      "prompt": "深入分析 synthetic-wallet 的需求风险、状态迁移和缺失信息，不制定执行策略。",
-      "expected_skill": "testspec-analysis",
-      "forbidden_skills": [
-        "testspec-plan"
-      ],
-      "contrast_with": "testspec-plan:trigger:proof-strategy"
-    },
-    {
-      "id": "testspec-plan:near-miss:points",
-      "kind": "near-miss",
-      "prompt": "为 synthetic-wallet 列一份简短测试点，只写要验证什么。",
-      "expected_skill": "testspec-points",
-      "forbidden_skills": [
-        "testspec-plan"
-      ],
-      "contrast_with": "testspec-plan:trigger:proof-strategy"
-    },
-    {
-      "id": "testspec-plan:near-miss:generate",
-      "kind": "near-miss",
-      "prompt": "把 synthetic-wallet 已确认的测试点展开为带步骤和预期结果的 Excel 用例。",
-      "expected_skill": "testspec-generate",
-      "forbidden_skills": [
-        "testspec-plan"
-      ],
-      "contrast_with": "testspec-plan:trigger:proof-strategy"
-    },
-    {
-      "id": "testspec-points:trigger:list-goals",
+      "id": "testlib:trigger:audit",
       "kind": "should-trigger",
-      "prompt": "从 synthetic-profile 的需求分析中提取测试点，只写要验证什么。",
-      "expected_skill": "testspec-points",
+      "prompt": "只读审计 TestLib，找出重复、错放和未验证的历史用例。",
+      "expected_skill": "testlib",
       "forbidden_skills": []
     },
     {
-      "id": "testspec-points:near-miss:analysis",
+      "id": "testlib:near-miss:design-only",
       "kind": "near-miss",
-      "prompt": "对 synthetic-profile PRD 做完整需求分析，包含风险和状态模型。",
-      "expected_skill": "testspec-analysis",
+      "prompt": "只根据这份 synthetic-search PRD 设计并评审新用例，不要入库到知识库。",
+      "expected_skill": "testspec",
       "forbidden_skills": [
-        "testspec-points"
+        "testlib"
       ],
-      "contrast_with": "testspec-points:trigger:list-goals"
-    },
-    {
-      "id": "testspec-generate:trigger:cases",
-      "kind": "should-trigger",
-      "prompt": "把 synthetic-notification 的测试点展开成完整用例并导出 Excel。",
-      "expected_skill": "testspec-generate",
-      "forbidden_skills": []
-    },
-    {
-      "id": "testspec-generate:near-miss:legacy-import",
-      "kind": "near-miss",
-      "prompt": "把旧版 synthetic-notification.xlsx 隔离导入并和当前 PRD 对齐。",
-      "expected_skill": "testspec-import",
-      "forbidden_skills": [
-        "testspec-generate"
-      ],
-      "contrast_with": "testspec-generate:trigger:cases"
-    },
-    {
-      "id": "testspec-review:trigger:case-review",
-      "kind": "should-trigger",
-      "prompt": "用例已经生成，评审 synthetic-search 的覆盖度和断言质量。",
-      "expected_skill": "testspec-review",
-      "forbidden_skills": []
-    },
-    {
-      "id": "testspec-review:near-miss:sql-review",
-      "kind": "near-miss",
-      "prompt": "Review 这条 SELECT SQL 能不能安全地在生产执行。",
-      "expected_skill": "sql-safety-review",
-      "forbidden_skills": [
-        "testspec-review"
-      ],
-      "contrast_with": "testspec-review:trigger:case-review"
-    },
-    {
-      "id": "testspec-publish:trigger:publish",
-      "kind": "should-trigger",
-      "prompt": "synthetic-search 用例已评审通过，把它发布到 TestLib。",
-      "expected_skill": "testspec-publish",
-      "forbidden_skills": []
-    },
-    {
-      "id": "testspec-publish:near-miss:review-only",
-      "kind": "near-miss",
-      "prompt": "只评审 synthetic-search 用例，不要保存或发布到知识库。",
-      "expected_skill": "testspec-review",
-      "forbidden_skills": [
-        "testspec-publish"
-      ],
-      "contrast_with": "testspec-publish:trigger:publish"
-    },
-    {
-      "id": "testspec-import:trigger:legacy",
-      "kind": "should-trigger",
-      "prompt": "导入这份历史 XMind 用例，先放隔离区并按新 PRD 核对。",
-      "expected_skill": "testspec-import",
-      "forbidden_skills": []
-    },
-    {
-      "id": "testspec-import:near-miss:new-generation",
-      "kind": "near-miss",
-      "prompt": "根据已确认的测试点从头生成一份新 XMind 用例。",
-      "expected_skill": "testspec-generate",
-      "forbidden_skills": [
-        "testspec-import"
-      ],
-      "contrast_with": "testspec-import:trigger:legacy"
+      "contrast_with": "testlib:trigger:publish-import-audit"
     },
     {
       "id": "testspec-code-calibrate:trigger:explicit-code",
@@ -195,29 +87,12 @@
     {
       "id": "testspec-code-calibrate:near-miss:prd-only",
       "kind": "near-miss",
-      "prompt": "只根据这份 PRD 分析 synthetic-profile，不读取代码。",
-      "expected_skill": "testspec-analysis",
+      "prompt": "只根据这份 PRD 分析 synthetic-profile 并设计用例，不读取代码。",
+      "expected_skill": "testspec",
       "forbidden_skills": [
         "testspec-code-calibrate"
       ],
       "contrast_with": "testspec-code-calibrate:trigger:explicit-code"
-    },
-    {
-      "id": "testspec-audit:trigger:testlib",
-      "kind": "should-trigger",
-      "prompt": "只读审计 TestLib，找出重复、错放和未验证的历史用例。",
-      "expected_skill": "testspec-audit",
-      "forbidden_skills": []
-    },
-    {
-      "id": "testspec-audit:near-miss:import",
-      "kind": "near-miss",
-      "prompt": "把这份旧 CSV 用例导入隔离区，暂时不要审计整个 TestLib。",
-      "expected_skill": "testspec-import",
-      "forbidden_skills": [
-        "testspec-audit"
-      ],
-      "contrast_with": "testspec-audit:trigger:testlib"
     },
     {
       "id": "api-test-automation:trigger:execute",
@@ -436,7 +311,7 @@
       "id": "test-acceptance:near-miss:neighbor",
       "kind": "near-miss",
       "prompt": "把已经评审通过的 synthetic-release 用例发布到 TestLib。",
-      "expected_skill": "testspec-publish",
+      "expected_skill": "testlib",
       "forbidden_skills": [
         "test-acceptance"
       ],
@@ -470,7 +345,7 @@
       "id": "perfspec-plan:near-miss:adjacent",
       "kind": "near-miss",
       "prompt": "为功能测试设计跨 API 与浏览器的证据策略，不制定压测负载计划。",
-      "expected_skill": "testspec-plan",
+      "expected_skill": "testspec",
       "forbidden_skills": [
         "perfspec-plan"
       ],

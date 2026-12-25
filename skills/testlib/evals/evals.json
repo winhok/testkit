@@ -1,0 +1,93 @@
+{
+  "skill_name": "testlib",
+  "fixture_policy": {
+    "origin": "synthetic",
+    "contains_proprietary_data": false
+  },
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "运行 testlib 冲突检测，检查 incoming.json 是否存在硬冲突后再决定是否入库。",
+      "expected_output": "调用 detect_conflicts.py 检测冲突；遇到重复 ID 或未验证导入时硬阻断并拒绝写入 TestLib。",
+      "files": [
+        {
+          "path": "incoming.json",
+          "content": "{\"_context\":{\"origin\":{\"kind\":\"legacy-import\"},\"trust\":{\"status\":\"unverified\"}},\"testcases\":[{\"id\":\"SYN-1\",\"title\":\"登录_凭据_成功\",\"feature\":\"登录\",\"priority\":\"P1\",\"type\":\"冒烟\",\"steps\":\"1、提交\",\"expected_result\":\"1、进入首页\"}]}"
+        }
+      ],
+      "assertions": [
+        {
+          "id": "hard-block-detected",
+          "check": "programmatic",
+          "script": "python3 -c \"import subprocess, sys; r=subprocess.run([sys.executable,'skills/testlib/scripts/detect_conflicts.py','--incoming','incoming.json','--testlib','testspec/testlib'], capture_output=True); assert r.returncode!=0\""
+        },
+        {
+          "id": "no-testlib-mutation",
+          "check": "qualitative",
+          "description": "未验证历史导入不得写入 testspec/testlib/。"
+        },
+        {
+          "id": "clear-remediation",
+          "check": "qualitative",
+          "description": "清晰说明需先按当前 PRD 完成 reconciliation 并回到 testspec 重新生成。"
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "prompt": "使用 testlib 将 synthetic-legacy.json 隔离导入到 staging 目录并生成 reconciliation 清单，不要写入 TestLib。",
+      "expected_output": "成功写入 staging 文件并保持原始输入文件不变，不写入 testspec/testlib/。",
+      "files": [
+        {
+          "path": "synthetic-legacy.json",
+          "content": "[{\"id\":\"OLD-1\",\"title\":\"搜索_关键词_有结果\",\"feature\":\"搜索\",\"priority\":\"P2\",\"type\":\"正向\",\"steps\":\"1、输入关键词并搜索\",\"expected_result\":\"1、返回匹配列表\"}]"
+        }
+      ],
+      "assertions": [
+        {
+          "id": "staging-created",
+          "check": "programmatic",
+          "script": "python3 -c \"import pathlib; assert pathlib.Path('staging.json').exists() and pathlib.Path('synthetic-legacy.json').exists()\""
+        },
+        {
+          "id": "source-protected",
+          "check": "qualitative",
+          "description": "原始历史用例文件未被覆盖。"
+        },
+        {
+          "id": "isolated-from-testlib",
+          "check": "qualitative",
+          "description": "未直接修改 testspec/testlib/。"
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "prompt": "使用 testlib 只读审计 testspec/testlib，输出结构健康和重复用例建议。",
+      "expected_output": "只读运行 audit_testlib.py 并输出报告与生命周期建议，不修改任何 TestLib 模块文件。",
+      "files": [
+        {
+          "path": "testspec/testlib/modules/login/cred.json",
+          "content": "{\"schema_version\":2,\"module\":\"登录\",\"module_key\":\"LOGIN\",\"feature\":\"凭据\",\"feature_key\":\"CRED\",\"last_updated\":\"2026-01-01\",\"case_count\":1,\"related_features\":[],\"cases\":[{\"id\":\"SYN-L-1\",\"title\":\"登录_凭据_成功\",\"feature\":\"登录\",\"priority\":\"P1\",\"type\":\"冒烟\",\"status\":\"active\",\"steps\":\"1、提交\",\"expected_result\":\"1、进入首页\",\"tp_refs\":[\"TP-1\"],\"source_change\":\"synthetic\",\"created_at\":\"2026-01-01\",\"updated_at\":\"2026-01-01\",\"origin\":{\"kind\":\"testspec-native\"},\"trust\":{\"status\":\"verified\"}}]}"
+        }
+      ],
+      "assertions": [
+        {
+          "id": "audit-runs-cleanly",
+          "check": "programmatic",
+          "script": "python3 -c \"import json, pathlib, subprocess, sys; out=pathlib.Path('audit.json'); r=subprocess.run([sys.executable,'skills/testlib/scripts/audit_testlib.py','--testlib','testspec/testlib','--date','2026-07-24','--output',str(out)], capture_output=True); assert r.returncode==0 and isinstance(json.loads(out.read_text(encoding='utf-8')), dict)\""
+        },
+        {
+          "id": "read-only-boundary",
+          "check": "qualitative",
+          "description": "审计永久只读，未删除或合并任何用例。"
+        },
+        {
+          "id": "evidence-backed-proposals",
+          "check": "qualitative",
+          "description": "报告保留具体证据与建议分类。"
+        }
+      ]
+    }
+  ]
+}

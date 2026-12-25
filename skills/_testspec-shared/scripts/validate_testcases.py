@@ -30,7 +30,7 @@ from pathlib import Path
 # ── 常量 ──────────────────────────────────────────────────────────
 
 REQUIRED_FIELDS = {"id", "title", "steps", "expected_result", "priority"}
-VALID_PRIORITIES = {"P1", "P2", "P3"}
+VALID_PRIORITIES = {"P0", "P1", "P2", "P3"}
 VALID_TYPES = {"冒烟", "正向", "负向", "边界", "异常", "其他"}
 ACTION_VERBS = [
     "点击", "输入", "选择", "等待", "查看", "校验",

@@ -114,11 +114,12 @@ For a live API example, see the opt-in [DummyJSON authentication demo](examples/
 
 ## Capabilities
 
-26 skills cover the following workflows. Detailed capability guides are currently in Simplified Chinese.
+<!-- BEGIN:TESTKIT_CAPABILITIES -->
+18 skills cover the following workflows. Detailed capability guides are currently in Simplified Chinese.
 
 | Goal | Skill | Input and output |
 |---|---|---|
-| [Requirements and test design](docs/testspec.md) | `testspec-*` | PRD, product answers, and historical cases → analysis, strategy, test points, Excel/XMind cases, and review |
+| [Requirements, test design & TestLib](docs/testspec.md) | `testspec` / `testlib` / `testspec-code-calibrate` | PRD, product answers, and historical cases → single-source JSON cases, read-only views, Excel/XMind, and governed TestLib |
 | [API automation](docs/api-test-automation.md) | `api-test-automation` | OpenAPI, Swagger, YApi, Postman, or pytest → workflow execution, generative tests, and normalized results |
 | [API artifacts](docs/generate-api-artifacts.md) | `generate-api-artifacts` | Reviewed OpenAPI → Postman Collection, Apifox, and JMeter JMX |
 | [Performance testing](docs/perfspec.md) | `perfspec-*` | Performance goals → load plan → native JMeter/Locust/k6 assets, execution evidence, and evaluation |
@@ -130,6 +131,7 @@ For a live API example, see the opt-in [DummyJSON authentication demo](examples/
 | [Defect verification](docs/defect-verification.md) | `defect-verification` | Defect and fix build → RED, GREEN, REGRESSION verdicts with evidence |
 | [Video to issue](docs/video-to-issue.md) | `video-to-issue` | Defect recording → reproduction steps, expected/actual results, and timestamped evidence |
 | [Test acceptance](docs/test-acceptance.md) | `test-acceptance` | Frozen scope, results, and evidence → coverage, evidence gaps, and current-build verdict |
+<!-- END:TESTKIT_CAPABILITIES -->
 
 Each `skills/<skill-name>/SKILL.md` defines its trigger, inputs, outputs, and operating boundaries. Execution skills share the [execution and evidence contract](skills/_test-run-shared/references/execution-contract.md).
 

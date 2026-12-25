@@ -7,6 +7,10 @@ from pathlib import Path
 
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
+if str(REPO_ROOT / "scripts") not in sys.path:
+    sys.path.insert(0, str(REPO_ROOT / "scripts"))
+
+import skill_registry as reg  # noqa: E402
 
 
 def _load_json(path: Path) -> dict:
@@ -19,7 +23,7 @@ class TestPluginPackaging(unittest.TestCase):
         manifest = _load_json(manifest_path)
 
         self.assertEqual(manifest["name"], "testkit")
-        self.assertEqual(manifest["version"], "2.4.2")
+        self.assertEqual(manifest["version"], reg.VERSION)
         self.assertEqual(manifest["skills"], "./skills/")
         self.assertEqual(manifest["author"]["name"], "winhok")
 
@@ -98,6 +102,20 @@ class TestPluginPackaging(unittest.TestCase):
                 guide.read_text(encoding="utf-8"),
                 f"{guide.relative_to(REPO_ROOT)} must link its skill contract",
             )
+
+        testspec_guide = (REPO_ROOT / "docs" / "testspec.md").read_text(encoding="utf-8")
+        for sname in ("testspec", "testlib", "testspec-code-calibrate"):
+            self.assertIn(f"../skills/{sname}/SKILL.md", testspec_guide)
+
+    def test_sync_specs_check_passes(self):
+        result = subprocess.run(
+            [sys.executable, str(REPO_ROOT / "scripts" / "sync_specs.py"), "--check"],
+            cwd=REPO_ROOT,
+            capture_output=True,
+            text=True,
+            timeout=20,
+        )
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
 
     def test_perfspec_full_plugin_dependencies_and_guides(self):
         skill_names = [f"perfspec-{stage}" for stage in

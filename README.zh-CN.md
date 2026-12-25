@@ -109,11 +109,12 @@ R3：运费和优惠叠加不在本次范围内。
 
 ## 能力概览
 
-26 个 skills 覆盖以下工作流程。
+<!-- BEGIN:TESTKIT_CAPABILITIES -->
+18 个 skills 覆盖以下工作流程。
 
 | 目标 | Skill | 输入与产出 |
 |---|---|---|
-| [需求与用例设计](docs/testspec.md) | `testspec-*` | PRD、产品回答、历史用例 → 分析、策略、测试点、Excel/XMind 用例与评审 |
+| [需求与用例设计](docs/testspec.md) | `testspec` / `testlib` / `testspec-code-calibrate` | PRD、产品回答、历史用例 → 单真源 JSON 用例、只读视图、Excel/XMind 与受控 TestLib |
 | [API 自动化测试](docs/api-test-automation.md) | `api-test-automation` | OpenAPI、Swagger、YApi、Postman、pytest → 流程执行、生成式测试与统一格式的测试结果 |
 | [API 工具产物](docs/generate-api-artifacts.md) | `generate-api-artifacts` | 已复核 OpenAPI → Postman Collection、Apifox 与 JMeter JMX |
 | [性能测试](docs/perfspec.md) | `perfspec-*` | 性能需求 → 负载计划 → JMeter/Locust/k6 原生资产、执行证据与评估 |
@@ -125,6 +126,7 @@ R3：运费和优惠叠加不在本次范围内。
 | [缺陷复测](docs/defect-verification.md) | `defect-verification` | 缺陷和修复版本 → RED、GREEN、REGRESSION 判定与证据 |
 | [录屏转问题单](docs/video-to-issue.md) | `video-to-issue` | 缺陷录屏 → 复现步骤、预期/实际结果与时间戳证据 |
 | [测试验收](docs/test-acceptance.md) | `test-acceptance` | 事先确定的测试范围、结果与证据 → 覆盖检查、证据缺口和当前版本结论 |
+<!-- END:TESTKIT_CAPABILITIES -->
 
 每个 `skills/<skill-name>/SKILL.md` 定义触发条件、输入、输出和操作边界。运行型能力共用[执行与证据契约](skills/_test-run-shared/references/execution-contract.md)。
 

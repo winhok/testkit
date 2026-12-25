@@ -55,13 +55,15 @@ Then restart Claude Code or run `/reload-plugins`.
 
 ## Standalone skills
 
-These five skills are self-contained:
+These seven skills are self-contained:
 
 - `api-test-automation`
-- `generate-api-artifacts`
 - `log-analysis`
 - `sql-safety-review`
 - `android-static-app-reverse`
+- `spec-verify`
+- `whitebox-audit`
+- `test-graduate`
 
 With a GitHub CLI installation that supports `gh skill`, preview before installing:
 

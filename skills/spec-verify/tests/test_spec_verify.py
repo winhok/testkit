@@ -3,12 +3,14 @@
 from __future__ import annotations
 
 import hashlib
+import importlib.util
 import json
 import subprocess
 import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 SCRIPT = Path(__file__).resolve().parents[1] / "scripts" / "spec_verify.py"
 
@@ -191,9 +193,62 @@ class SpecVerifyTests(unittest.TestCase):
             inv_path = root / "invariants.json"
             inv_path.write_text(json.dumps(payload, ensure_ascii=False, indent=2), encoding="utf-8")
 
-            proc = _run_cli("validate", str(inv_path), "--canonical", str(prd), "--strict")
+            mut_report_path = root / "spec-mutation-report.json"
+            mut_report_path.write_text(
+                json.dumps(
+                    {
+                        "schema_version": 1,
+                        "baseline_passed": True,
+                        "by_invariant": {
+                            "INV-001": {"total": 2, "killed": 2, "survived": 0, "timeout": 0, "apply_error": 0}
+                        },
+                    }
+                ),
+                encoding="utf-8",
+            )
+
+            proc = _run_cli(
+                "validate",
+                str(inv_path),
+                "--canonical",
+                str(prd),
+                "--mutation-report",
+                str(mut_report_path),
+                "--strict",
+            )
             self.assertEqual(proc.returncode, 0, proc.stdout + proc.stderr)
             self.assertTrue(json.loads(proc.stdout)["valid"])
+
+            # --strict rejects 'verified' without --mutation-report
+            no_rep = _run_cli("validate", str(inv_path), "--canonical", str(prd), "--strict")
+            self.assertEqual(no_rep.returncode, 2)
+            # missing --mutation-report path fails fast
+            missing_rep = _run_cli(
+                "validate", str(inv_path), "--canonical", str(prd), "--mutation-report", str(root / "typo.json"), "--strict"
+            )
+            self.assertEqual(missing_rep.returncode, 2)
+            # baseline_passed=false rejected
+            bad_base_path = root / "bad-base.json"
+            bad_base_path.write_text(
+                json.dumps({"baseline_passed": False, "by_invariant": {}}), encoding="utf-8"
+            )
+            self.assertEqual(
+                _run_cli("validate", str(inv_path), "--mutation-report", str(bad_base_path), "--strict").returncode, 2
+            )
+            # killed/total mismatch rejected
+            mismatch_path = root / "mismatch.json"
+            mismatch_path.write_text(
+                json.dumps(
+                    {
+                        "baseline_passed": True,
+                        "by_invariant": {"INV-001": {"total": 2, "killed": 1, "survived": 1, "apply_error": 0}},
+                    }
+                ),
+                encoding="utf-8",
+            )
+            self.assertEqual(
+                _run_cli("validate", str(inv_path), "--mutation-report", str(mismatch_path), "--strict").returncode, 2
+            )
 
             md_path = root / "invariants.md"
             ren = _run_cli("render", str(inv_path), "--output", str(md_path))
@@ -305,6 +360,83 @@ class SpecVerifyTests(unittest.TestCase):
                 proc = _run_cli("validate", str(path), "--canonical", str(prd))
                 self.assertEqual(proc.returncode, 2, f"case {idx} should fail: {proc.stdout}")
                 self.assertFalse(json.loads(proc.stdout)["valid"])
+
+    def test_syntax_error_duplicate_target_and_companion_staging(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            # Sibling companion config & module read relative to model directory
+            (root / "model.cfg").write_text("LIMIT=100\n", encoding="utf-8")
+            (root / "helper.py").write_text("MIN_BAL = 0\n", encoding="utf-8")
+            model = root / "model.py"
+            model.write_text(
+                "from pathlib import Path\n"
+                "from helper import MIN_BAL\n"
+                "limit = int(Path('model.cfg').read_text().split('=')[1])\n"
+                "x = 1\n"
+                "y = 1\n"
+                "assert limit >= MIN_BAL and x + y == 2\n",
+                encoding="utf-8",
+            )
+            mutations = root / "mutations.json"
+            mutations.write_text(
+                json.dumps(
+                    {
+                        "mutations": [
+                            {
+                                "id": "SM-SYN",
+                                "invariant_id": "INV-001",
+                                "description": "Broken Python syntax must not count as killed",
+                                "target": "assert limit >= MIN_BAL and x + y == 2",
+                                "replacement": "assert limit >= (",
+                            },
+                            {
+                                "id": "SM-DUP",
+                                "invariant_id": "INV-001",
+                                "description": "Ambiguous duplicate target must be apply-error",
+                                "target": "= 1",
+                                "replacement": "= 2",
+                            },
+                        ]
+                    }
+                ),
+                encoding="utf-8",
+            )
+            proc = _run_cli(
+                "run-mutations",
+                "--model",
+                str(model),
+                "--mutations",
+                str(mutations),
+                "--cmd",
+                f"{sys.executable} {{model}}",
+            )
+            self.assertEqual(proc.returncode, 2)
+            report = json.loads(proc.stdout)
+            self.assertTrue(report["baseline_passed"])
+            self.assertEqual(report["killed"], 0)
+            self.assertEqual(report["apply_error"], 2)
+            statuses = {r["id"]: r["status"] for r in report["results"]}
+            self.assertEqual(statuses, {"SM-SYN": "apply-error", "SM-DUP": "apply-error"})
+
+    def test_detect_engines_recommends_alloy_when_tlc_missing(self):
+        spec = importlib.util.spec_from_file_location("spec_verify_mod", SCRIPT)
+        assert spec and spec.loader
+        mod = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(mod)
+
+        def fake_which(name: str):
+            if name == "alloy":
+                return "/usr/local/bin/alloy"
+            return None
+
+        with (
+            mock.patch.object(mod.shutil, "which", side_effect=fake_which),
+            mock.patch.object(mod, "_detect_jar", return_value=None),
+        ):
+            data = mod.detect_engines()
+            self.assertTrue(data["engines"]["alloy"]["available"])
+            self.assertFalse(data["engines"]["tlc"]["available"])
+            self.assertEqual(data["recommended_engine"], "alloy")
 
 
 if __name__ == "__main__":

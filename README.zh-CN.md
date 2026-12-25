@@ -64,7 +64,7 @@ codex plugin add testkit@testkit-marketplace
 
 ### 其他 Agent Skills 工具
 
-包括 `api-test-automation` 在内的五个自包含 skill 可以预览后独立安装：
+包括 `api-test-automation`、`spec-verify`、`whitebox-audit`、`test-graduate` 在内的七个自包含 skill 可以预览后独立安装：
 
 ```bash
 gh skill preview winhok/testkit api-test-automation
@@ -136,9 +136,10 @@ R3：运费和优惠叠加不在本次范围内。
 
 ```text
 需求 → 分析 → 策略（按需）→ 测试点 → 用例 → 评审
+高危 PRD → spec-verify（形式化模型 + 规约变异）→ invariants.json → whitebox-audit（L1/L2/L3 覆盖与变异审计）
 接口定义 → 业务流程与接口规范测试 → 原始证据 + 统一格式的结果
 性能需求 → 负载计划 → 原生测试资产 → 执行 → 评估
-测试执行 → 覆盖与证据检查 → 被测版本的结论
+测试执行 → 覆盖与证据检查 → 被测版本的结论 → test-graduate（CI 回归资产 + @testkit-case 索引）
 ```
 
 需求决定预期行为，代码和历史用例提供辅助信息。执行前记录被测版本、环境、

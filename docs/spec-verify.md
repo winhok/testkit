@@ -31,10 +31,11 @@ python skills/spec-verify/scripts/spec_verify.py run-mutations \
   --output <change>/artifacts/spec-mutation-report.json \
   --strict
 
-# 3) 校验 invariants.json 与 PRD SHA-256
+# 3) 校验 invariants.json、PRD SHA-256 与规约变异报告交叉绑定
 python skills/spec-verify/scripts/spec_verify.py validate \
   <change>/artifacts/invariants.json \
   --canonical <change>/requirements.md \
+  --mutation-report <change>/artifacts/spec-mutation-report.json \
   --strict
 
 # 4) 渲染只读 Markdown 报告

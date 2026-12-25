@@ -382,6 +382,137 @@ class WhiteboxAuditTests(unittest.TestCase):
             self.assertIn("补齐满 100.00 边界单测", md)
             self.assertIn("黑盒回归 99.99 / 100.00 / 100.01 门槛", md)
 
+    def test_mutant_id_collision_missing_paths_ab_dirs_and_l1_strict(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            # Cross-file Stryker ID collision ("1" in src/a.ts and src/b.ts) + two PITest XMLs (PIT-1)
+            diff = root / "col.diff"
+            diff.write_text(
+                "+++ b/src/a.ts\n@@ -1,0 +10,1 @@\n+a\n"
+                "+++ b/src/b.ts\n@@ -1,0 +20,1 @@\n+b\n"
+                "+++ b/a/service.py\n@@ -1,0 +5,2 @@\n+x\n+y\n",
+                encoding="utf-8",
+            )
+            stryker = root / "stryker.json"
+            stryker.write_text(
+                json.dumps(
+                    {
+                        "files": {
+                            "src/a.ts": {
+                                "mutants": [
+                                    {"id": "1", "mutatorName": "Cond", "location": {"start": {"line": 10}}, "status": "Survived"}
+                                ]
+                            },
+                            "src/b.ts": {
+                                "mutants": [
+                                    {"id": "1", "mutatorName": "Cond", "location": {"start": {"line": 20}}, "status": "Survived"}
+                                ]
+                            },
+                        }
+                    }
+                ),
+                encoding="utf-8",
+            )
+            pit1 = root / "pit1.xml"
+            pit2 = root / "pit2.xml"
+            for pit_file, cls in ((pit1, "com.example.One"), (pit2, "com.example.Two")):
+                pit_file.write_text(
+                    f'<mutations><mutation status="SURVIVED"><sourceFile>{cls.split(".")[-1]}.java</sourceFile>'
+                    f'<mutatedClass>{cls}</mutatedClass><lineNumber>10</lineNumber>'
+                    f'<mutator>Math</mutator></mutation></mutations>\n',
+                    encoding="utf-8",
+                )
+            ev_path = root / "ev-col.json"
+            proc = _run_cli(
+                "collect", "--diff", str(diff), "--mutation", str(stryker),
+                "--mutation", str(pit1), "--mutation", str(pit2), "--output", str(ev_path),
+            )
+            self.assertEqual(proc.returncode, 0, proc.stderr)
+            ev = json.loads(ev_path.read_text(encoding="utf-8"))
+            ids = [m["id"] for m in ev["actionable_mutants"]]
+            self.assertEqual(len(ids), 4)
+            self.assertEqual(len(set(ids)), 4)
+
+            # Triaging only one colliding mutant must fail validation
+            partial_audit = root / "partial.json"
+            partial_audit.write_text(
+                json.dumps(
+                    {
+                        "schema_version": 1,
+                        "audit_level": "L2",
+                        "verdict": "block",
+                        "invariant_coverage": [],
+                        "unit_test_findings": [],
+                        "mutant_triage": [
+                            {"mutant_id": ids[0], "priority": "P1", "disposition": "must-fix-unit-test", "rationale": "only one"}
+                        ],
+                        "dev_rework_items": [],
+                        "qa_targeted_regression": [],
+                    }
+                ),
+                encoding="utf-8",
+            )
+            self.assertEqual(_run_cli("validate", str(partial_audit), "--evidence", str(ev_path)).returncode, 2)
+
+            # Explicit missing --evidence / --invariants must fail fast (exit 2)
+            self.assertEqual(
+                _run_cli("validate", str(partial_audit), "--evidence", str(root / "typo.json")).returncode, 2
+            )
+            self.assertEqual(
+                _run_cli("validate", str(partial_audit), "--invariants", str(root / "typo-inv.json")).returncode, 2
+            )
+            self.assertEqual(
+                _run_cli("render", str(partial_audit), "--evidence", str(root / "typo.json"), "--output", str(root / "out.md")).returncode, 2
+            )
+
+            # Top-level a/ directory is NOT stripped by _normalize_path
+            lcov_a = root / "a.info"
+            lcov_a.write_text("SF:a/service.py\nDA:5,1\nDA:6,0\nend_of_record\n", encoding="utf-8")
+            ev_a_path = root / "ev-a.json"
+            self.assertEqual(
+                _run_cli("collect", "--diff", str(diff), "--coverage", str(lcov_a), "--output", str(ev_a_path)).returncode,
+                0,
+            )
+            ev_a = json.loads(ev_a_path.read_text(encoding="utf-8"))
+            self.assertEqual(ev_a["coverage_summary"]["diff_coverable_lines"], 2)
+            self.assertEqual(ev_a["coverage_summary"]["diff_covered_lines"], 1)
+            self.assertEqual(ev_a["coverage_summary"]["uncovered_diff_files"][0]["file"], "a/service.py")
+
+            # Pure L1 uncovered diff + empty invariant_coverage + pass under --strict -> blocked
+            l1_pass = root / "l1-pass.json"
+            l1_pass.write_text(
+                json.dumps(
+                    {
+                        "schema_version": 1,
+                        "audit_level": "L1",
+                        "verdict": "pass",
+                        "invariant_coverage": [],
+                        "unit_test_findings": [],
+                        "mutant_triage": [],
+                        "dev_rework_items": [],
+                        "qa_targeted_regression": [],
+                    }
+                ),
+                encoding="utf-8",
+            )
+            self.assertEqual(
+                _run_cli("validate", str(l1_pass), "--evidence", str(ev_a_path), "--strict").returncode, 2
+            )
+
+            # Non-redacted --test-dir outside cwd must not leak /Users/ or /home/
+            tdir = root / "abs_tests"
+            tdir.mkdir()
+            (tdir / "test_demo.py").write_text("def test_x():\n    assert True\n", encoding="utf-8")
+            ev_hyg_path = root / "ev-hyg.json"
+            self.assertEqual(
+                _run_cli("collect", "--test-dir", str(tdir.resolve()), "--output", str(ev_hyg_path)).returncode, 0
+            )
+            ev_hyg = json.loads(ev_hyg_path.read_text(encoding="utf-8"))
+            rel_file = ev_hyg["test_hygiene_signals"][0]["file"]
+            self.assertFalse(rel_file.startswith("/"))
+            self.assertNotIn("/Users/", rel_file)
+            self.assertNotIn("/home/", rel_file)
+
 
 if __name__ == "__main__":
     unittest.main()

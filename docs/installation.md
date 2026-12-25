@@ -68,13 +68,15 @@ codex plugin marketplace upgrade testkit-marketplace
 
 ## 通用安装：独立 skill
 
-以下五个 skill 是自包含的，可以独立安装：
+以下七个 skill 是自包含的，可以独立安装：
 
 - `api-test-automation`
-- `generate-api-artifacts`
 - `log-analysis`
 - `sql-safety-review`
 - `android-static-app-reverse`
+- `spec-verify`
+- `whitebox-audit`
+- `test-graduate`
 
 ### GitHub CLI（优先）
 

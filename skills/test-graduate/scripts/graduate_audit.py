@@ -90,6 +90,74 @@ def _is_test_candidate(path: Path) -> bool:
     return False
 
 
+def _safe_repo_label(repo_dir: Path) -> str:
+    resolved = repo_dir.resolve()
+    try:
+        rel = resolved.relative_to(Path.cwd().resolve())
+        return "." if str(rel) == "." else rel.as_posix()
+    except ValueError:
+        return resolved.name or "."
+
+
+PRIORITY_RANK = {"P0": 0, "P1": 1, "P2": 2, "P3": 3, "unknown": 4}
+
+
+def _extract_cases(text: str) -> list[dict[str, Any]]:
+    header_priority: str | None = None
+    header_reqs: list[str] = []
+    header_red: bool | None = None
+    raw_cases: list[dict[str, Any]] = []
+    active: dict[str, Any] | None = None
+
+    for lineno, line in enumerate(text.splitlines(), start=1):
+        case_match = CASE_RE.search(line)
+        if case_match:
+            active = {
+                "id": case_match.group(1),
+                "line": lineno,
+                "priority": None,
+                "req_refs": [],
+                "red_verified": None,
+            }
+            raw_cases.append(active)
+        pri_match = PRIORITY_RE.search(line)
+        if pri_match:
+            val = pri_match.group(1).upper()
+            if active is None:
+                header_priority = val
+            else:
+                active["priority"] = val
+        req_match = REQ_RE.search(line)
+        if req_match:
+            vals = [r.strip() for r in re.split(r"[,\s]+", req_match.group(1)) if r.strip()]
+            if active is None:
+                header_reqs.extend(vals)
+            else:
+                active["req_refs"].extend(vals)
+        red_match = RED_RE.search(line)
+        if red_match:
+            val_bool = red_match.group(1).lower() == "true"
+            if active is None:
+                header_red = val_bool
+            else:
+                active["red_verified"] = val_bool
+
+    finalized: list[dict[str, Any]] = []
+    for item in raw_cases:
+        finalized.append({
+            "id": item["id"],
+            "line": item["line"],
+            "priority": item["priority"] or header_priority or "unknown",
+            "req_refs": sorted(set(header_reqs + item["req_refs"])),
+            "red_verified": (
+                item["red_verified"]
+                if item["red_verified"] is not None
+                else (header_red if header_red is not None else False)
+            ),
+        })
+    return finalized
+
+
 def _protect_overwrite(target: Path, protected: list[Path]) -> None:
     resolved_target = target.resolve()
     for p in protected:
@@ -173,7 +241,7 @@ def detect_stack(repo_dir: Path) -> dict[str, Any]:
     rec_api = api_stacks[0] if api_stacks else "arazzo"
 
     return {
-        "repo_dir": str(repo_dir),
+        "repo_dir": _safe_repo_label(repo_dir),
         "detected_ui_stacks": ui_stacks,
         "detected_api_stacks": api_stacks,
         "recommended_ui_target": rec_ui,
@@ -245,38 +313,39 @@ def scan_index(
             text = p.read_text(encoding="utf-8", errors="ignore")
         except OSError:
             continue
-        case_ids = CASE_RE.findall(text)
-        if not case_ids:
+        file_cases = _extract_cases(text)
+        if not file_cases:
             continue
         protected_paths.append(p)
         rel = str(p.relative_to(repo_dir)).replace("\\", "/")
-        pri_match = PRIORITY_RE.search(text)
-        req_match = REQ_RE.search(text)
-        red_match = RED_RE.search(text)
 
-        priority = pri_match.group(1).upper() if pri_match else "unknown"
-        reqs = (
-            [r.strip() for r in re.split(r"[,\s]+", req_match.group(1)) if r.strip()]
-            if req_match
-            else []
+        priority = min(
+            (c["priority"] for c in file_cases),
+            key=lambda pr: PRIORITY_RANK.get(pr, 99),
         )
-        red_verified = (red_match.group(1).lower() == "true") if red_match else False
+        reqs = sorted({r for c in file_cases for r in c["req_refs"]})
+        red_verified = all(c["red_verified"] for c in file_cases)
 
         file_errs, file_warns = _scan_hygiene(rel, text)
         hard_errors.extend(file_errs)
         warnings.extend(file_warns)
 
         unique_ids: list[str] = []
-        for cid in case_ids:
+        for c in file_cases:
+            cid = c["id"]
             if cid not in unique_ids:
                 unique_ids.append(cid)
             seen_case_ids[cid].append(rel)
 
-        if priority == "P0" and not red_verified:
+        unverified_p0: list[str] = []
+        for c in file_cases:
+            if c["priority"] == "P0" and not c["red_verified"] and c["id"] not in unverified_p0:
+                unverified_p0.append(c["id"])
+        if unverified_p0:
             warnings.append({
                 "type": "P0_RED_NOT_VERIFIED",
                 "file": rel,
-                "case_ids": unique_ids,
+                "case_ids": unverified_p0,
                 "message": "P0 回归资产尚未标记 @testkit-red-verified: true，检测有效性未验证",
             })
 
@@ -284,8 +353,9 @@ def scan_index(
             "path": rel,
             "case_ids": unique_ids,
             "priority": priority,
-            "req_refs": sorted(set(reqs)),
+            "req_refs": reqs,
             "red_verified": red_verified,
+            "cases": file_cases,
         })
 
     for cid, files in sorted(seen_case_ids.items()):
@@ -321,7 +391,7 @@ def scan_index(
 
     manifest = {
         "schema_version": 1,
-        "repo_dir": str(repo_dir),
+        "repo_dir": _safe_repo_label(repo_dir),
         "summary": {
             "asset_files": len(assets),
             "automated_case_count": len(automated_ids),
@@ -358,10 +428,17 @@ def render_coverage_md(manifest: dict[str, Any]) -> str:
         "| :--- | :--- | :--- | :--- | :--- |",
     ]
     for a in manifest.get("assets", []):
-        lines.append(
-            f"| `{a['path']}` | {', '.join(a['case_ids'])} | `{a['priority']}` | "
-            f"{', '.join(a['req_refs']) or '-'} | {'yes' if a['red_verified'] else 'no'} |"
-        )
+        if a.get("cases"):
+            for c in a["cases"]:
+                lines.append(
+                    f"| `{a['path']}` | {c['id']} | `{c['priority']}` | "
+                    f"{', '.join(c.get('req_refs') or []) or '-'} | {'yes' if c['red_verified'] else 'no'} |"
+                )
+        else:
+            lines.append(
+                f"| `{a['path']}` | {', '.join(a['case_ids'])} | `{a['priority']}` | "
+                f"{', '.join(a['req_refs']) or '-'} | {'yes' if a['red_verified'] else 'no'} |"
+            )
 
     cov = manifest.get("testlib_coverage")
     if cov:

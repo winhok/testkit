@@ -55,10 +55,11 @@ python <skill-dir>/scripts/spec_verify.py run-mutations \
   --output <change>/artifacts/spec-mutation-report.json \
   --strict
 
-# 3) 校验 invariants.json 契约、PRD SHA-256 与反幻觉门禁
+# 3) 校验 invariants.json 契约、PRD SHA-256 与规约变异交叉绑定门禁
 python <skill-dir>/scripts/spec_verify.py validate \
   <change>/artifacts/invariants.json \
   --canonical <change>/requirements.md \
+  --mutation-report <change>/artifacts/spec-mutation-report.json \
   --strict
 
 # 4) 渲染只读 Markdown 报告

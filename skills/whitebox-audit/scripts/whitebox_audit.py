@@ -84,8 +84,6 @@ def _normalize_path(raw: str) -> str:
     p = raw.strip().replace("\\", "/")
     while p.startswith("./"):
         p = p[2:]
-    if p.startswith(("a/", "b/")):
-        p = p[2:]
     return p
 
 
@@ -172,6 +170,9 @@ def parse_unified_diff(path: Path) -> dict[str, set[int]]:
             if target == "/dev/null":
                 current_file = None
             else:
+                target = target.replace("\\", "/")
+                if target.startswith(("b/", "a/")):
+                    target = target[2:]
                 current_file = _normalize_path(target)
                 diff_map.setdefault(current_file, set())
             in_hunk = False
@@ -461,16 +462,53 @@ def parse_mutation_file(
     raise ValueError(f"unrecognized JSON mutation report format: {path}")
 
 
+def _disambiguate_mutant_ids(mutants: list[dict[str, Any]]) -> None:
+    counts: dict[str, int] = {}
+    for mut in mutants:
+        counts[mut["id"]] = counts.get(mut["id"], 0) + 1
+    for mut in mutants:
+        if counts[mut["id"]] > 1:
+            mut["raw_id"] = mut["id"]
+            mut["id"] = f"{mut['file']}:{mut['line']}:{mut['raw_id']}"
+    second_counts: dict[str, int] = {}
+    for mut in mutants:
+        second_counts[mut["id"]] = second_counts.get(mut["id"], 0) + 1
+    seen_seq: dict[str, int] = {}
+    for mut in mutants:
+        cur = mut["id"]
+        if second_counts[cur] > 1:
+            seq = seen_seq.get(cur, 0) + 1
+            seen_seq[cur] = seq
+            mut.setdefault("raw_id", cur)
+            mut["id"] = f"{cur}#{seq}"
+
+
+def _relativize_test_path(path: Path, base_dir: Path | None) -> str:
+    resolved = path.resolve()
+    try:
+        return resolved.relative_to(Path.cwd().resolve()).as_posix()
+    except ValueError:
+        pass
+    if base_dir is not None:
+        try:
+            rel = resolved.relative_to(base_dir.resolve()).as_posix()
+            base_name = base_dir.resolve().name
+            return f"{base_name}/{rel}" if base_name else rel
+        except ValueError:
+            pass
+    return _safe_display_path(str(path), redact=True)
+
+
 def scan_test_hygiene(
     test_dirs: list[Path], test_files: list[Path], redact: bool
 ) -> list[dict[str, Any]]:
-    candidates: list[Path] = []
+    candidates: list[tuple[Path, Path | None]] = []
     seen: set[Path] = set()
     for tf in test_files:
         resolved = tf.resolve()
         if resolved.is_file() and resolved not in seen:
             seen.add(resolved)
-            candidates.append(tf)
+            candidates.append((tf, None))
     for td in test_dirs:
         if not td.is_dir():
             continue
@@ -479,10 +517,10 @@ def scan_test_hygiene(
                 resolved = item.resolve()
                 if resolved not in seen:
                     seen.add(resolved)
-                    candidates.append(item)
+                    candidates.append((item, td))
 
     results: list[dict[str, Any]] = []
-    for path in candidates:
+    for path, base_dir in candidates:
         try:
             text = path.read_text(encoding="utf-8")
         except (OSError, UnicodeDecodeError):
@@ -499,7 +537,7 @@ def scan_test_hygiene(
             signals.append("HIGH_MOCK_TO_ASSERT_RATIO")
         results.append(
             {
-                "file": _safe_display_path(str(path), redact),
+                "file": _relativize_test_path(path, base_dir),
                 "skipped_count": skipped_count,
                 "assert_count": assert_count,
                 "mock_count": mock_count,
@@ -582,6 +620,7 @@ def collect_evidence(
         if fmt not in mut_formats:
             mut_formats.append(fmt)
         all_mutants.extend(entries)
+    _disambiguate_mutant_ids(all_mutants)
 
     counts = {"killed": 0, "survived": 0, "no_coverage": 0, "timeout": 0, "ignored": 0}
     in_diff_total = in_diff_killed = in_diff_survived = in_diff_no_cov = in_diff_timeout = 0
@@ -731,9 +770,20 @@ def validate_audit(
 
     p0_uncovered_inv = False
     known_invs: set[str] = set()
-    if invariants_path and invariants_path.is_file():
-        inv_data = json.loads(invariants_path.read_text(encoding="utf-8"))
-        known_invs = {str(i["id"]) for i in inv_data.get("invariants", []) if isinstance(i, dict) and i.get("id")}
+    if invariants_path is not None:
+        if not invariants_path.is_file():
+            errors.append(f"invariants file not found: {invariants_path}")
+        else:
+            try:
+                inv_data = json.loads(invariants_path.read_text(encoding="utf-8"))
+            except (OSError, json.JSONDecodeError) as exc:
+                errors.append(f"invalid invariants JSON: {exc}")
+            else:
+                known_invs = {
+                    str(i["id"])
+                    for i in inv_data.get("invariants", [])
+                    if isinstance(i, dict) and i.get("id")
+                }
 
     for idx, item in enumerate(audit.get("invariant_coverage", []), start=1):
         if not isinstance(item, dict):
@@ -745,8 +795,22 @@ def validate_audit(
         if item.get("priority") == "P0" and item.get("status") == "uncovered":
             p0_uncovered_inv = True
 
-    if evidence_path and evidence_path.is_file():
-        evidence = json.loads(evidence_path.read_text(encoding="utf-8"))
+    evidence: dict[str, Any] | None = None
+    if evidence_path is not None:
+        if not evidence_path.is_file():
+            errors.append(f"evidence file not found: {evidence_path}")
+        else:
+            try:
+                loaded_ev = json.loads(evidence_path.read_text(encoding="utf-8"))
+            except (OSError, json.JSONDecodeError) as exc:
+                errors.append(f"invalid evidence JSON: {exc}")
+            else:
+                if not isinstance(loaded_ev, dict):
+                    errors.append("evidence root must be a JSON object")
+                else:
+                    evidence = loaded_ev
+
+    if evidence is not None:
         for mut in evidence.get("actionable_mutants", []):
             if mut.get("in_diff") and mut.get("id") not in triaged_ids:
                 errors.append(
@@ -772,6 +836,21 @@ def validate_audit(
         elif verdict == "conditional-pass" and not qa_reg:
             errors.append(
                 "strict gate violation: 'conditional-pass' with P0 gaps requires non-empty qa_targeted_regression"
+            )
+
+    if strict and evidence is not None:
+        uncovered_diff = evidence.get("coverage_summary", {}).get("uncovered_diff_files") or []
+        mut_total = evidence.get("mutation_summary", {}).get("total", 0)
+        if (
+            uncovered_diff
+            and mut_total == 0
+            and verdict == "pass"
+            and not audit.get("invariant_coverage")
+            and not audit.get("dev_rework_items")
+            and not audit.get("qa_targeted_regression")
+        ):
+            errors.append(
+                "strict gate violation: L1 uncovered diff files exist; verdict 'pass' requires explicit invariant_coverage rationale or rework/regression disposition"
             )
 
     valid = not errors
@@ -932,8 +1011,13 @@ def main(argv: list[str] | None = None) -> int:
         if not args.input.is_file():
             print(json.dumps({"error": f"file not found: {args.input}"}), file=sys.stderr)
             return 2
+        evidence = None
+        if args.evidence is not None:
+            if not args.evidence.is_file():
+                print(json.dumps({"error": f"evidence file not found: {args.evidence}"}), file=sys.stderr)
+                return 2
+            evidence = json.loads(args.evidence.read_text(encoding="utf-8"))
         audit = json.loads(args.input.read_text(encoding="utf-8"))
-        evidence = json.loads(args.evidence.read_text(encoding="utf-8")) if args.evidence and args.evidence.is_file() else None
         args.output.parent.mkdir(parents=True, exist_ok=True)
         args.output.write_text(render_markdown(audit, evidence), encoding="utf-8")
         print(json.dumps({"rendered": str(args.output)}, ensure_ascii=False))

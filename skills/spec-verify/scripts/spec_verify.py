@@ -10,6 +10,7 @@ Subcommands:
 from __future__ import annotations
 
 import argparse
+import ast
 import hashlib
 import importlib.util
 import json
@@ -47,6 +48,12 @@ VALID_HANDOFFS = frozenset({"product-question", "p0-test-point"})
 INV_ID_RE = re.compile(r"^INV-\d+$")
 Q_ID_RE = re.compile(r"^Q-\d+$")
 USER_HOME_RE = re.compile(r"(?:/Users/|/home/|[A-Za-z]:\\Users\\)")
+PARSE_ERROR_RE = re.compile(
+    r"(?:SyntaxError|IndentationError|TabError|Parse error|Parsing or semantic analysis failed"
+    r"|Lexical error|Syntax error|was expecting|Encountered \")",
+    re.IGNORECASE,
+)
+COMPANION_SUFFIXES = frozenset({".cfg", ".tla", ".als", ".py"})
 
 
 def _iter_strings(value: Any):
@@ -122,6 +129,8 @@ def detect_engines() -> dict[str, Any]:
 
     if tlc_available:
         recommended = "tlc"
+    elif alloy_available:
+        recommended = "alloy"
     elif python_z3:
         recommended = "python-z3"
     elif python_hypothesis:
@@ -160,6 +169,16 @@ def _build_cmd(template_args: list[str], model_path: Path) -> list[str]:
     return [*template_args, model_str]
 
 
+def _stage_model_dir(src_dir: Path, dst_dir: Path, exclude_paths: set[Path]) -> None:
+    dst_dir.mkdir(parents=True, exist_ok=True)
+    for item in sorted(src_dir.iterdir()):
+        if not item.is_file() or item.suffix.lower() not in COMPANION_SUFFIXES:
+            continue
+        if item.resolve() in exclude_paths:
+            continue
+        shutil.copy2(item, dst_dir / item.name)
+
+
 def _execute_model(
     template_args: list[str], model_path: Path, timeout_sec: int, cwd: Path
 ) -> tuple[str, int | None, str]:
@@ -178,10 +197,15 @@ def _execute_model(
     except OSError as exc:
         return "exec-error", None, str(exc)
 
+    combined = "\n".join(part for part in (proc.stdout, proc.stderr) if part).strip()
     snippet = (proc.stderr or proc.stdout or "").strip()
     if len(snippet) > 400:
         snippet = snippet[:400] + "..."
-    return ("passed" if proc.returncode == 0 else "failed"), proc.returncode, snippet
+    if proc.returncode == 0:
+        return "passed", proc.returncode, snippet
+    if PARSE_ERROR_RE.search(combined):
+        return "parse-error", proc.returncode, snippet
+    return "failed", proc.returncode, snippet
 
 
 def run_mutations(
@@ -215,16 +239,22 @@ def run_mutations(
 
     original_text = model_path.read_text(encoding="utf-8")
     model_name = model_path.name
+    is_python_model = model_path.suffix.lower() == ".py"
+    exclude_paths = {mutations_path.resolve()}
+    if output_path is not None:
+        exclude_paths.add(output_path.resolve())
     results: list[dict[str, Any]] = []
     by_invariant: dict[str, dict[str, int]] = {}
 
     with tempfile.TemporaryDirectory(prefix="spec-verify-mut-") as tmp_dir:
         tmp_root = Path(tmp_dir)
-        baseline_copy = tmp_root / model_name
+        baseline_dir = tmp_root / "baseline"
+        _stage_model_dir(model_path.parent, baseline_dir, exclude_paths)
+        baseline_copy = baseline_dir / model_name
         baseline_copy.write_text(original_text, encoding="utf-8")
 
         base_state, base_rc, base_msg = _execute_model(
-            template_args, baseline_copy, timeout_sec, model_path.parent
+            template_args, baseline_copy, timeout_sec, baseline_dir
         )
         if base_state != "passed":
             report = {
@@ -295,7 +325,8 @@ def run_mutations(
                 )
                 continue
 
-            if target not in original_text:
+            match_count = original_text.count(target)
+            if match_count == 0:
                 apply_error += 1
                 inv_bucket["apply_error"] += 1
                 results.append(
@@ -308,20 +339,56 @@ def run_mutations(
                     }
                 )
                 continue
+            if match_count > 1:
+                apply_error += 1
+                inv_bucket["apply_error"] += 1
+                results.append(
+                    {
+                        "id": mut_id,
+                        "invariant_id": inv_id,
+                        "description": desc,
+                        "status": "apply-error",
+                        "reason": f"target snippet matched {match_count} times; must be unique",
+                    }
+                )
+                continue
 
             mutated_text = original_text.replace(target, replacement, 1)
+            if is_python_model:
+                try:
+                    ast.parse(mutated_text, filename=model_name)
+                except SyntaxError as exc:
+                    apply_error += 1
+                    inv_bucket["apply_error"] += 1
+                    results.append(
+                        {
+                            "id": mut_id,
+                            "invariant_id": inv_id,
+                            "description": desc,
+                            "status": "apply-error",
+                            "reason": f"mutated Python model has syntax error: {exc.msg}",
+                        }
+                    )
+                    continue
+
             mut_dir = tmp_root / f"m_{idx}"
-            mut_dir.mkdir(parents=True, exist_ok=True)
+            _stage_model_dir(model_path.parent, mut_dir, exclude_paths)
             mut_copy = mut_dir / model_name
             mut_copy.write_text(mutated_text, encoding="utf-8")
 
             run_state, rc, output = _execute_model(
-                template_args, mut_copy, timeout_sec, model_path.parent
+                template_args, mut_copy, timeout_sec, mut_dir
             )
+            reason = None
             if run_state == "timeout":
                 status = "timeout"
                 timeout_count += 1
                 inv_bucket["timeout"] += 1
+            elif run_state == "parse-error":
+                status = "apply-error"
+                apply_error += 1
+                inv_bucket["apply_error"] += 1
+                reason = "engine reported syntax/parse error"
             elif run_state == "failed":
                 status = "killed"
                 killed += 1
@@ -335,16 +402,17 @@ def run_mutations(
                 apply_error += 1
                 inv_bucket["apply_error"] += 1
 
-            results.append(
-                {
-                    "id": mut_id,
-                    "invariant_id": inv_id,
-                    "description": desc,
-                    "status": status,
-                    "exit_code": rc,
-                    "output_excerpt": output,
-                }
-            )
+            entry: dict[str, Any] = {
+                "id": mut_id,
+                "invariant_id": inv_id,
+                "description": desc,
+                "status": status,
+                "exit_code": rc,
+                "output_excerpt": output,
+            }
+            if reason:
+                entry["reason"] = reason
+            results.append(entry)
 
     total = len(mutants)
     evaluated = killed + survived
@@ -380,6 +448,7 @@ def run_mutations(
 def validate_invariants(
     invariants_path: Path,
     canonical_path: Path | None = None,
+    mutation_report_path: Path | None = None,
     strict: bool = False,
 ) -> tuple[dict[str, Any], int]:
     errors: list[str] = []
@@ -457,7 +526,29 @@ def validate_invariants(
         errors.append("invariants must be a non-empty list")
         invariants = []
 
+    mutation_report: dict[str, Any] | None = None
+    report_by_invariant: dict[str, Any] = {}
+    if mutation_report_path is not None:
+        if not mutation_report_path.is_file():
+            errors.append(f"mutation report not found: {mutation_report_path}")
+        else:
+            try:
+                loaded_report = json.loads(mutation_report_path.read_text(encoding="utf-8"))
+            except (OSError, json.JSONDecodeError) as exc:
+                errors.append(f"invalid mutation report JSON: {exc}")
+            else:
+                if not isinstance(loaded_report, dict):
+                    errors.append("mutation report root must be a JSON object")
+                elif loaded_report.get("baseline_passed") is not True:
+                    errors.append("mutation report baseline_passed must be true")
+                elif not isinstance(loaded_report.get("by_invariant"), dict):
+                    errors.append("mutation report by_invariant must be an object")
+                else:
+                    mutation_report = loaded_report
+                    report_by_invariant = loaded_report["by_invariant"]
+
     seen_ids: set[str] = set()
+    has_verified = False
     is_static = engine == "static-only" or mode == "unverified-static"
 
     for idx, inv in enumerate(invariants, start=1):
@@ -497,6 +588,7 @@ def validate_invariants(
             )
 
         if status == "verified":
+            has_verified = True
             mut = inv.get("spec_mutation")
             if not isinstance(mut, dict):
                 errors.append(f"{prefix}: 'verified' requires spec_mutation summary object")
@@ -519,6 +611,24 @@ def validate_invariants(
                         errors.append(msg)
                     else:
                         warnings.append(msg)
+                if mutation_report is not None and isinstance(inv_id, str) and inv_id:
+                    bucket = report_by_invariant.get(inv_id)
+                    if not isinstance(bucket, dict):
+                        errors.append(f"{prefix}: missing from mutation report by_invariant")
+                    else:
+                        if bucket.get("total") != total or bucket.get("killed") != killed:
+                            errors.append(
+                                f"{prefix}: spec_mutation ({killed}/{total}) mismatches mutation report "
+                                f"({bucket.get('killed')}/{bucket.get('total')})"
+                            )
+                        if bucket.get("apply_error", 0) != 0:
+                            errors.append(
+                                f"{prefix}: mutation report has apply_error={bucket.get('apply_error')}"
+                            )
+                        if strict and bucket.get("survived", 0) != 0:
+                            errors.append(
+                                f"{prefix}: strict gate violation — mutation report has survived={bucket.get('survived')}"
+                            )
 
         if status == "counterexample-found":
             ce = inv.get("counterexample")
@@ -541,6 +651,11 @@ def validate_invariants(
                         errors.append(
                             f"{prefix}.counterexample.question_id '{qid}' not found in open_questions"
                         )
+
+    if strict and has_verified and mutation_report_path is None:
+        errors.append(
+            "strict gate violation: 'verified' invariants require --mutation-report to cross-check real execution"
+        )
 
     valid = not errors
     return {"valid": valid, "errors": errors, "warnings": warnings}, (0 if valid else 2)
@@ -656,6 +771,7 @@ def main(argv: list[str] | None = None) -> int:
     val_p = sub.add_parser("validate", help="Validate invariants.json contract and honesty gates.")
     val_p.add_argument("input", type=Path)
     val_p.add_argument("--canonical", type=Path)
+    val_p.add_argument("--mutation-report", type=Path)
     val_p.add_argument("--strict", action="store_true")
 
     ren_p = sub.add_parser("render", help="Render invariants.json to read-only Markdown.")
@@ -684,6 +800,7 @@ def main(argv: list[str] | None = None) -> int:
         result, code = validate_invariants(
             invariants_path=args.input,
             canonical_path=args.canonical,
+            mutation_report_path=args.mutation_report,
             strict=args.strict,
         )
         print(json.dumps(result, ensure_ascii=False, indent=2))

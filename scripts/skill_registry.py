@@ -9,7 +9,7 @@ Code = Spec = Truth:
 from __future__ import annotations
 
 PLUGIN_NAME = "testkit"
-VERSION = "2.4.2"
+VERSION = "3.0.0"
 AUTHOR_NAME = "winhok"
 AUTHOR_URL = "https://github.com/winhok"
 REPO_URL = "https://github.com/winhok/testkit"
@@ -195,6 +195,11 @@ def build_claude_plugin_manifest() -> dict:
             "performance-testing",
             "locust",
             "k6",
+            "spec-verify",
+            "formal-verification",
+            "whitebox-audit",
+            "mutation-testing",
+            "test-graduate",
         ],
     }
 
@@ -231,7 +236,6 @@ def build_codex_plugin_manifest() -> dict:
             "testspec",
             "testlib",
             "api-test-automation",
-            "generate-api-artifacts",
             "postman",
             "pytest",
             "apifox",
@@ -251,6 +255,11 @@ def build_codex_plugin_manifest() -> dict:
             "performance-testing",
             "locust",
             "k6",
+            "spec-verify",
+            "formal-verification",
+            "whitebox-audit",
+            "mutation-testing",
+            "test-graduate",
         ],
         "skills": "./skills/",
         "interface": {
@@ -258,11 +267,13 @@ def build_codex_plugin_manifest() -> dict:
             "shortDescription": "Testing design, cross-platform execution, diagnosis, and evidence-backed acceptance.",
             "longDescription": (
                 f"TestKit provides {count} testing skills: slim single-source TestSpec, "
-                "governed TestLib, explicit code calibration, API automation, Android/iOS/Web app testing "
-                "using available host tools, repository-free Web app reverse analysis, video-to-issue reporting "
-                "and log diagnosis, defect verification, deterministic scope and evidence validation, acceptance, "
-                "legacy report migration, API exports, SQL review, Android static analysis, and PerfSpec "
-                "performance workflows for JMeter, Locust, and k6."
+                "governed TestLib, explicit code calibration, PRD formal verification with spec mutation "
+                "(spec-verify), language-agnostic white-box and coverage/mutation audit (whitebox-audit), "
+                "CI regression graduation and @testkit-case indexing (test-graduate), API automation and exports, "
+                "Android/iOS/Web app testing using available host tools, repository-free Web app reverse analysis, "
+                "video-to-issue reporting and log diagnosis, defect verification, deterministic scope and evidence "
+                "validation, acceptance, SQL review, Android static analysis, and PerfSpec performance workflows "
+                "for JMeter, Locust, and k6."
             ),
             "developerName": AUTHOR_NAME,
             "category": "Developer Tools",

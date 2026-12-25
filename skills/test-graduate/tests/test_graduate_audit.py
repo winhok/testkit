@@ -150,6 +150,55 @@ class TestGraduateAudit(unittest.TestCase):
             # Refuse overwriting a scanned test file
             self.assertEqual(_run("scan-index", str(root), "--output", str(bad)).returncode, 2)
 
+    def test_safe_repo_dir_and_multi_case_annotations(self):
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            spec = root / "checkout.spec.ts"
+            spec.write_text(
+                "// @testkit-case: CASE-P0-VERIFIED\n"
+                "// @testkit-priority: P0\n"
+                "// @testkit-req: REQ-001\n"
+                "// @testkit-red-verified: true\n"
+                "test('verified', async () => {});\n\n"
+                "// @testkit-case: CASE-P0-UNVERIFIED\n"
+                "// @testkit-priority: P0\n"
+                "// @testkit-req: REQ-002\n"
+                "// @testkit-red-verified: false\n"
+                "test('unverified', async () => {});\n\n"
+                "// @testkit-case: CASE-P2-1\n"
+                "// @testkit-priority: P2\n"
+                "test('minor', async () => {});\n",
+                encoding="utf-8",
+            )
+            det = json.loads(_run("detect-stack", str(root)).stdout)
+            self.assertFalse(det["repo_dir"].startswith("/"))
+            self.assertNotIn("/Users/", det["repo_dir"])
+
+            out = root / "manifest.json"
+            res = _run("scan-index", str(root), "--output", str(out))
+            self.assertEqual(res.returncode, 0, res.stderr + res.stdout)
+            manifest = json.loads(out.read_text(encoding="utf-8"))
+            self.assertFalse(manifest["repo_dir"].startswith("/"))
+            self.assertNotIn("/Users/", manifest["repo_dir"])
+
+            asset = manifest["assets"][0]
+            self.assertEqual(asset["priority"], "P0")
+            self.assertFalse(asset["red_verified"])
+            by_id = {c["id"]: c for c in asset["cases"]}
+            self.assertTrue(by_id["CASE-P0-VERIFIED"]["red_verified"])
+            self.assertFalse(by_id["CASE-P0-UNVERIFIED"]["red_verified"])
+            self.assertEqual(by_id["CASE-P2-1"]["priority"], "P2")
+            p0_warns = [w for w in manifest["warnings"] if w["type"] == "P0_RED_NOT_VERIFIED"]
+            self.assertEqual(len(p0_warns), 1)
+            self.assertEqual(p0_warns[0]["case_ids"], ["CASE-P0-UNVERIFIED"])
+
+            md_path = root / "cov.md"
+            self.assertEqual(_run("render-coverage", str(out), "--output", str(md_path)).returncode, 0)
+            md = md_path.read_text(encoding="utf-8")
+            self.assertIn("| `checkout.spec.ts` | CASE-P0-VERIFIED | `P0` | REQ-001 | yes |", md)
+            self.assertIn("| `checkout.spec.ts` | CASE-P0-UNVERIFIED | `P0` | REQ-002 | no |", md)
+            self.assertIn("| `checkout.spec.ts` | CASE-P2-1 | `P2` | - | no |", md)
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -64,7 +64,7 @@ codex plugin add testkit@testkit-marketplace
 
 ### Other Agent Skills clients
 
-Five self-contained skills, including `api-test-automation`, can be installed individually after previewing them:
+Seven self-contained skills (`api-test-automation`, `log-analysis`, `sql-safety-review`, `android-static-app-reverse`, `spec-verify`, `whitebox-audit`, `test-graduate`) can be installed individually after previewing them:
 
 ```bash
 gh skill preview winhok/testkit api-test-automation
@@ -141,9 +141,10 @@ Each `skills/<skill-name>/SKILL.md` defines its trigger, inputs, outputs, and op
 
 ```text
 Requirements → analysis → strategy (when needed) → test points → cases → review
+High-risk PRD → spec-verify (formal model + spec mutation) → invariants.json → whitebox-audit (L1/L2/L3 coverage & mutation)
 API definition → workflow and schema tests → raw evidence + unified results
 Performance goals → load plan → native test assets → execution → evaluation
-Test execution → coverage and evidence checks → verdict for the tested build
+Test execution → coverage and evidence checks → verdict for the tested build → test-graduate (CI assets + @testkit-case index)
 ```
 
 Requirements define expected behavior; code and historical cases provide supporting

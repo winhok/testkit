@@ -115,7 +115,7 @@ For a live API example, see the opt-in [DummyJSON authentication demo](examples/
 ## Capabilities
 
 <!-- BEGIN:TESTKIT_CAPABILITIES -->
-14 skills cover the following workflows. Detailed capability guides are currently in Simplified Chinese.
+15 skills cover the following workflows. Detailed capability guides are currently in Simplified Chinese.
 
 | Goal | Skill | Input and output |
 |---|---|---|
@@ -130,6 +130,7 @@ For a live API example, see the opt-in [DummyJSON authentication demo](examples/
 | [Defect verification](docs/defect-verification.md) | `defect-verification` | Defect and fix build → RED, GREEN, REGRESSION verdicts with evidence |
 | [Video to issue](docs/video-to-issue.md) | `video-to-issue` | Defect recording → reproduction steps, expected/actual results, and timestamped evidence |
 | [Test acceptance](docs/test-acceptance.md) | `test-acceptance` | Frozen scope, results, and evidence → coverage, evidence gaps, and current-build verdict |
+| [Regression graduation](docs/test-graduate.md) | `test-graduate` | Verified UI/API runs → CI-ready Playwright/Midscene/Maestro/Arazzo/Hurl/pytest assets, `@testkit-case` index, and hygiene checks |
 <!-- END:TESTKIT_CAPABILITIES -->
 
 Each `skills/<skill-name>/SKILL.md` defines its trigger, inputs, outputs, and operating boundaries. Execution skills share the [execution and evidence contract](skills/_test-run-shared/references/execution-contract.md).
@@ -175,6 +176,7 @@ The installation guide is available in English; the detailed guides below are in
 - [Log diagnosis](docs/log-analysis.md), [SQL review](docs/sql-safety-review.md), and [Android static analysis](docs/android-static-app-reverse.md)
 - [Defect verification](docs/defect-verification.md) and [video to issue](docs/video-to-issue.md)
 - [Test acceptance](docs/test-acceptance.md) and [execution contract](skills/_test-run-shared/references/execution-contract.md)
+- [Regression graduation](docs/test-graduate.md)
 - [Development and validation](docs/development.md)
 
 For questions, bugs, and suggestions, use [GitHub Issues](https://github.com/winhok/testkit/issues). The project is maintained by [winhok](https://github.com/winhok).

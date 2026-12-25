@@ -86,6 +86,7 @@ class TestPluginPackaging(unittest.TestCase):
             "缺陷复测": "defect-verification",
             "录屏转问题单": "video-to-issue",
             "测试验收": "test-acceptance",
+            "测试资产沉淀": "test-graduate",
         }
 
         for capability, skill_name in capability_guides.items():

@@ -357,6 +357,33 @@
         "perfspec-run"
       ],
       "contrast_with": "perfspec-run:trigger:execute"
+    },
+    {
+      "id": "test-graduate:trigger:ui-and-api",
+      "kind": "should-trigger",
+      "prompt": "把刚在 app-test 跑通的登录和 api-test-automation 验证通过的下单流程沉淀为可进 CI 的 Playwright 和 Hurl 回归脚本，并生成 @testkit-case 覆盖索引。",
+      "expected_skill": "test-graduate",
+      "forbidden_skills": []
+    },
+    {
+      "id": "test-graduate:near-miss:first-run-ui",
+      "kind": "near-miss",
+      "prompt": "打开浏览器执行 synthetic-login 用例并记录断言和截图，先不写长期回归脚本。",
+      "expected_skill": "app-test",
+      "forbidden_skills": [
+        "test-graduate"
+      ],
+      "contrast_with": "test-graduate:trigger:ui-and-api"
+    },
+    {
+      "id": "test-graduate:near-miss:testlib-only",
+      "kind": "near-miss",
+      "prompt": "把已评审通过的 synthetic-login 用例文本发布入库到 TestLib，不生成自动化代码。",
+      "expected_skill": "testlib",
+      "forbidden_skills": [
+        "test-graduate"
+      ],
+      "contrast_with": "test-graduate:trigger:ui-and-api"
     }
   ]
 }

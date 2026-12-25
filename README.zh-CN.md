@@ -110,7 +110,7 @@ R3：运费和优惠叠加不在本次范围内。
 ## 能力概览
 
 <!-- BEGIN:TESTKIT_CAPABILITIES -->
-14 个 skills 覆盖以下工作流程。
+15 个 skills 覆盖以下工作流程。
 
 | 目标 | Skill | 输入与产出 |
 |---|---|---|
@@ -125,6 +125,7 @@ R3：运费和优惠叠加不在本次范围内。
 | [缺陷复测](docs/defect-verification.md) | `defect-verification` | 缺陷和修复版本 → RED、GREEN、REGRESSION 判定与证据 |
 | [录屏转问题单](docs/video-to-issue.md) | `video-to-issue` | 缺陷录屏 → 复现步骤、预期/实际结果与时间戳证据 |
 | [测试验收](docs/test-acceptance.md) | `test-acceptance` | 事先确定的测试范围、结果与证据 → 覆盖检查、证据缺口和当前版本结论 |
+| [测试资产沉淀](docs/test-graduate.md) | `test-graduate` | 已验证的 UI/API 测试 → 可进 CI 的 Playwright/Midscene/Maestro/Arazzo/Hurl/pytest 资产、`@testkit-case` 反扫索引与脱敏检查 |
 <!-- END:TESTKIT_CAPABILITIES -->
 
 每个 `skills/<skill-name>/SKILL.md` 定义触发条件、输入、输出和操作边界。运行型能力共用[执行与证据契约](skills/_test-run-shared/references/execution-contract.md)。
@@ -163,6 +164,7 @@ R3：运费和优惠叠加不在本次范围内。
 - [日志诊断](docs/log-analysis.md)、[SQL 审查](docs/sql-safety-review.md)与 [Android 静态分析](docs/android-static-app-reverse.md)
 - [缺陷复测](docs/defect-verification.md)与[录屏转问题单](docs/video-to-issue.md)
 - [测试验收](docs/test-acceptance.md)与[执行契约](skills/_test-run-shared/references/execution-contract.md)
+- [测试资产沉淀](docs/test-graduate.md)
 - [开发与验证](docs/development.md)
 
 问题和建议可提交至 [GitHub Issues](https://github.com/winhok/testkit/issues)。项目由 [winhok](https://github.com/winhok) 维护。

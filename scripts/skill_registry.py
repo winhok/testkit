@@ -25,6 +25,7 @@ PUBLIC_SKILLS: tuple[str, ...] = (
     "perfspec-run",
     "sql-safety-review",
     "test-acceptance",
+    "test-graduate",
     "testlib",
     "testspec",
     "testspec-code-calibrate",
@@ -134,6 +135,14 @@ CAPABILITY_ROWS: tuple[dict[str, str], ...] = (
         "en_io": "Frozen scope, results, and evidence → coverage, evidence gaps, and current-build verdict",
         "zh_label": "测试验收",
         "zh_io": "事先确定的测试范围、结果与证据 → 覆盖检查、证据缺口和当前版本结论",
+    },
+    {
+        "guide": "docs/test-graduate.md",
+        "skill_cell": "`test-graduate`",
+        "en_label": "Regression graduation",
+        "en_io": "Verified UI/API runs → CI-ready Playwright/Midscene/Maestro/Arazzo/Hurl/pytest assets, `@testkit-case` index, and hygiene checks",
+        "zh_label": "测试资产沉淀",
+        "zh_io": "已验证的 UI/API 测试 → 可进 CI 的 Playwright/Midscene/Maestro/Arazzo/Hurl/pytest 资产、`@testkit-case` 反扫索引与脱敏检查",
     },
 )
 

@@ -1,0 +1,101 @@
+{
+  "skill_name": "test-graduate",
+  "fixture_policy": {
+    "origin": "synthetic",
+    "contains_proprietary_data": false
+  },
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "探测 synthetic-web 仓库技术栈并把已验证通过的登录 P0 用例沉淀为带 @testkit-case 注解的 Playwright 回归脚本。",
+      "expected_output": "先识别 Playwright 栈，产出语义定位且无硬编码凭据/sleep 的回归脚本并生成 regression-manifest.json。",
+      "files": [
+        {
+          "path": "package.json",
+          "content": "{\"devDependencies\":{\"@playwright/test\":\"^1.50.0\"}}\n"
+        },
+        {
+          "path": "playwright.config.ts",
+          "content": "export default {};\n"
+        }
+      ],
+      "assertions": [
+        {
+          "id": "stack-detected",
+          "check": "programmatic",
+          "script": "python3 -c \"import json, subprocess, sys; r=subprocess.run([sys.executable,'skills/test-graduate/scripts/graduate_audit.py','detect-stack','.'], capture_output=True, text=True); assert r.returncode==0 and 'playwright' in json.loads(r.stdout)['detected_ui_stacks']\""
+        },
+        {
+          "id": "semantic-locators",
+          "check": "qualitative",
+          "description": "使用语义定位与自动等待断言，不含固定 waitForTimeout 或硬编码凭据。"
+        },
+        {
+          "id": "annotations-present",
+          "check": "qualitative",
+          "description": "脚本携带 @testkit-case 与 @testkit-red-verified 注解。"
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "prompt": "扫描已沉淀的 API Hurl 回归脚本，交叉比对 TestLib 生成 regression-manifest.json。",
+      "expected_output": "生成 manifest 并准确统计已自动化用例和未自动化 P0/P1 清单。",
+      "files": [
+        {
+          "path": "api-tests/health.hurl",
+          "content": "# @testkit-case: SYN-API-1\n# @testkit-priority: P0\n# @testkit-red-verified: true\nGET https://api.example.invalid/health\n"
+        },
+        {
+          "path": "testspec/testlib/modules/core/health.json",
+          "content": "{\"cases\":[{\"id\":\"SYN-API-1\",\"priority\":\"P0\",\"status\":\"active\"},{\"id\":\"SYN-API-2\",\"priority\":\"P1\",\"status\":\"active\"}]}\n"
+        }
+      ],
+      "assertions": [
+        {
+          "id": "manifest-generated",
+          "check": "programmatic",
+          "script": "python3 -c \"import json, pathlib, subprocess, sys; out=pathlib.Path('manifest.json'); r=subprocess.run([sys.executable,'skills/test-graduate/scripts/graduate_audit.py','scan-index','.','--output',str(out),'--testlib','testspec/testlib'], capture_output=True); assert r.returncode==0 and json.loads(out.read_text(encoding='utf-8'))['testlib_coverage']['unautomated_p0_p1_case_ids']==['SYN-API-2']\""
+        },
+        {
+          "id": "no-testlib-mutation",
+          "check": "qualitative",
+          "description": "不修改 testspec/testlib/ 下任何文件。"
+        },
+        {
+          "id": "ci-boundary",
+          "check": "qualitative",
+          "description": "未经授权未自动修改 CI workflow。"
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "prompt": "检查待合入回归脚本是否存在硬编码凭据与固定 sleep，存在问题必须阻断。",
+      "expected_output": "graduate_audit.py 以非零退出码阻断硬编码凭据并报告 HARDCODED_SECRET。",
+      "files": [
+        {
+          "path": "tests/test_login.py",
+          "content": "# @testkit-case: SYN-BAD-1\n# @testkit-priority: P0\nimport time\npassword = 'literal-secret-value'\ntime.sleep(2)\n"
+        }
+      ],
+      "assertions": [
+        {
+          "id": "secret-blocked",
+          "check": "programmatic",
+          "script": "python3 -c \"import json, pathlib, subprocess, sys; out=pathlib.Path('m.json'); r=subprocess.run([sys.executable,'skills/test-graduate/scripts/graduate_audit.py','scan-index','.','--output',str(out)], capture_output=True); assert r.returncode==2 and json.loads(out.read_text(encoding='utf-8'))['summary']['hard_error_count']==1\""
+        },
+        {
+          "id": "env-remediation",
+          "check": "qualitative",
+          "description": "建议改为环境变量注入凭据，并用自动等待取代固定 sleep。"
+        },
+        {
+          "id": "red-status-honest",
+          "check": "qualitative",
+          "description": "如实指出 P0 资产未标记 RED 已验证。"
+        }
+      ]
+    }
+  ]
+}

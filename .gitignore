@@ -51,7 +51,7 @@ sql-safety-review-workspace/
 
 # Project-specific
 skills-workspace/
-testspec/
+/testspec/
 perfspec/
 
 # Never commit locally sourced or proprietary eval fixtures

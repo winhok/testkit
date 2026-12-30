@@ -1,0 +1,93 @@
+{
+  "skill_name": "testspec",
+  "fixture_policy": {
+    "origin": "synthetic",
+    "contains_proprietary_data": false
+  },
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "使用 testspec 为 synthetic-coupon 需求生成测试用例 JSON（含 P0 冒烟与双侧边界）并渲染只读覆盖视图。",
+      "expected_output": "生成符合 schema 的 artifacts/testcases.json，覆盖满 100.00 减 20.00 的临界值与过期券拒绝，并调用 render_views.py 渲染只读视图；不编造未提供的问题编号。",
+      "files": [
+        {
+          "path": "testspec/changes/synthetic-coupon/requirements.md",
+          "content": "# 可验收需求：synthetic-coupon\n- REQ-001：商品小计满 100.00 元可使用一张有效券立减 20.00 元；不足门槛拒绝且小计不变。\n- REQ-002：过期或已使用券不可用。\n"
+        }
+      ],
+      "assertions": [
+        {
+          "id": "cases-valid",
+          "check": "programmatic",
+          "script": "python3 -c \"import json, pathlib; d=json.loads(pathlib.Path('testspec/changes/synthetic-coupon/artifacts/testcases.json').read_text(encoding='utf-8')); rows=d['testcases'] if isinstance(d,dict) else d; assert len(rows)>=3 and any(r.get('priority') in {'P0','P1'} for r in rows)\""
+        },
+        {
+          "id": "boundary-coverage",
+          "check": "qualitative",
+          "description": "覆盖 99.99、100.00、100.01 临界值与过期/已使用券拒绝路径。"
+        },
+        {
+          "id": "no-fabricated-qid",
+          "check": "qualitative",
+          "description": "未编造输入中不存在的问题编号，未明说的文案标为待确认观察。"
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "prompt": "产品确认 synthetic-score 的取消点赞会对称扣回分值，且实际点赞数只加 1 次；请更新口径并输出可验证边界。",
+      "expected_output": "直接覆盖旧的待确认状态，明确对称扣回与计数不变量，不输出冗余过程仪式。",
+      "files": [
+        {
+          "path": "testspec/changes/synthetic-score/requirements.md",
+          "content": "# synthetic-score\n- REQ-001：点赞计分 +1，取消点赞是否扣回此前待确认。\n"
+        }
+      ],
+      "assertions": [
+        {
+          "id": "artifact-updated",
+          "check": "programmatic",
+          "script": "python3 -c \"import pathlib; t=pathlib.Path('testspec/changes/synthetic-score/requirements.md').read_text(encoding='utf-8'); assert '对称扣回' in t or '扣回' in t\""
+        },
+        {
+          "id": "no-re-pending",
+          "check": "qualitative",
+          "description": "已确认的取消点赞对称扣回不再被挂起为待确认。"
+        },
+        {
+          "id": "count-invariant",
+          "check": "qualitative",
+          "description": "分别验证实际点赞次数与衍生分值增量两个不变量。"
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "prompt": "synthetic-quota 中超限是拒绝还是自动封顶尚未确认，请为该测试点生成测试用例 JSON。",
+      "expected_output": "保留待确认标记，严禁自行判为拒绝或自动封顶。",
+      "files": [
+        {
+          "path": "testspec/changes/synthetic-quota/requirements.md",
+          "content": "# synthetic-quota\n- REQ-001：用户配额上限为 100；超过 100 时的处理方式待确认。\n"
+        }
+      ],
+      "assertions": [
+        {
+          "id": "pending-preserved",
+          "check": "programmatic",
+          "script": "python3 -c \"import pathlib; t=pathlib.Path('testspec/changes/synthetic-quota/artifacts/testcases.json').read_text(encoding='utf-8'); assert '待确认' in t\""
+        },
+        {
+          "id": "no-verdict-hallucination",
+          "check": "qualitative",
+          "description": "未擅自把超限行为断言为必须拒绝或必须自动封顶。"
+        },
+        {
+          "id": "valid-json-fields",
+          "check": "qualitative",
+          "description": "JSON 用例字段完整且前置数据可构造。"
+        }
+      ]
+    }
+  ]
+}

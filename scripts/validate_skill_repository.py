@@ -229,6 +229,35 @@ def validate() -> list[str]:
                     f"evals/skill-routing.json: {case.get('id')} references unknown contrast {contrast}"
                 )
 
+    check_ignore_targets: list[str] = []
+    for directory in public_dirs:
+        for rel in (directory / "SKILL.md", directory / "evals" / "evals.json"):
+            if rel.is_file():
+                check_ignore_targets.append(rel.relative_to(ROOT).as_posix())
+        for sub_name in ("scripts", "tests"):
+            sub_dir = directory / sub_name
+            if sub_dir.is_dir():
+                for item in sorted(sub_dir.rglob("*")):
+                    if (
+                        item.is_file()
+                        and "__pycache__" not in item.parts
+                        and item.suffix in {".py", ".mjs"}
+                    ):
+                        check_ignore_targets.append(item.relative_to(ROOT).as_posix())
+    if check_ignore_targets:
+        ignored = subprocess.run(
+            ["git", "check-ignore", "--no-index", "--stdin"],
+            cwd=ROOT,
+            input="\n".join(check_ignore_targets) + "\n",
+            text=True,
+            capture_output=True,
+            check=False,
+        )
+        if ignored.returncode == 0:
+            for item in ignored.stdout.splitlines():
+                if item.strip():
+                    errors.append(f"{item.strip()}: public skill file is ignored by .gitignore")
+
     tracked = subprocess.run(
         ["git", "ls-files", "skills"],
         cwd=ROOT,
